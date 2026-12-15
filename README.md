@@ -1,4 +1,4 @@
-# SPN Graphs: Positive-Edge Subdivision Reduction, Complete Bipartite and Theta-Graph Classification, and Explicit Integer Certificates
+# SPN Graphs: Positive-Edge Subdivision Reduction to a Single 8-Vertex Signed Graph, Extremal Theta-Graph Factorizations, and Explicit Integer Certificates
 
 Companion formalization and exact-arithmetic verification repository for the paper by **Lluis Eriksson**.
 
