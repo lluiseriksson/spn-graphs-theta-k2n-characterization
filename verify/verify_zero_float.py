@@ -274,6 +274,9 @@ def build_theta_13333_all_M():
 def verify_theta_13333_all_M():
     A10, L10, pos_edges, scale, M_val = build_theta_13333_all_M()
     check_symmetric(A10)
+    assert [A10[i][i] for i in range(10)] == [
+        8008000, 8008000, 8009, 8016, 8016, 8009, 4000000, 4000000, 4000000, 4000000
+    ]
 
     expected_neg = {(0, 1), (0, 2), (1, 6), (0, 3), (1, 7), (0, 8), (1, 4), (0, 9), (1, 5)}
     expected_pos = {(2, 6), (3, 7), (4, 8), (5, 9)}

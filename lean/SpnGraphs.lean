@@ -819,4 +819,298 @@ theorem rank1_negative_edge_subdivision_not_SPN
   · rw [rank1_negative_edge_subdivision_dual_eq n r A W u v huv c]
     exact hNeg
 
+-- ============================================================================
+-- 6. All-order Positive-Edge Subdivision Reduction Lemma (Lemma 5.1) over Int
+-- ============================================================================
+
+theorem quadForm_scale (n : Nat) (c : Int) (A : Fin n → Fin n → Int) (x : Fin n → Int) :
+    quadForm n (fun i j => c * A i j) x = c * quadForm n A x := by
+  unfold quadForm
+  have h1 : (fun i => sumFin n (fun j => c * A i j * x i * x j)) =
+      (fun i => c * sumFin n (fun j => A i j * x i * x j)) := by
+    funext i
+    rw [← sumFin_mul_left]
+    congr 1; funext j
+    rw [Int.mul_assoc c (A i j) (x i), Int.mul_assoc c (A i j * x i) (x j)]
+  rw [h1, sumFin_mul_left]
+
+def posSubdivVec (n : Nat) (u v : Fin n) (b mu : Int) (i : Fin (n + 1)) : Int :=
+  if i.val = n then mu
+  else if i.val = v.val then -mu
+  else if i.val = u.val then b
+  else 0
+
+/-- Integer-scaled positive-edge subdivision matrix `mu * A_tilde^(mu)`. -/
+def posSubdivMat (n : Nat) (A : Fin n → Fin n → Int) (u v : Fin n) (b mu : Int)
+    (i j : Fin (n + 1)) : Int :=
+  mu * padZeroMat n A i j + 1 * posSubdivVec n u v b mu i * posSubdivVec n u v b mu j
+
+/-- `0/1` Gram lift setting `x_{n+1} = x_v`. -/
+def posSubdivGram (n r : Nat) (W : Fin n → Fin r → Int) (v : Fin n)
+    (i : Fin (n + 1)) (col : Fin r) : Int :=
+  if h : i.val < n then W ⟨i.val, h⟩ col else W v col
+
+/-- All-order Positive-Edge Subdivision Reduction Lemma (Part a): preserves copositivity. -/
+theorem positive_edge_subdivision_copositive
+    (n : Nat) (A : Fin n → Fin n → Int) (u v : Fin n) (b mu : Int)
+    (hmu : 0 ≤ mu) (hCop : IsCopositive n A) :
+    IsCopositive (n + 1) (posSubdivMat n A u v b mu) := by
+  intro x hx
+  unfold posSubdivMat
+  rw [quadForm_add, quadForm_scale, quadForm_padZero,
+      quadForm_rank1 (n + 1) 1 (posSubdivVec n u v b mu) x, Int.one_mul]
+  have h1 : 0 ≤ mu * quadForm n A (fun i => x i.castSucc) :=
+    Int.mul_nonneg hmu (hCop _ (fun i => hx i.castSucc))
+  have h2 : 0 ≤ sumFin (n + 1) (fun i => posSubdivVec n u v b mu i * x i) *
+      sumFin (n + 1) (fun i => posSubdivVec n u v b mu i * x i) :=
+    sq_nonneg_int _
+  exact Int.add_nonneg h1 h2
+
+theorem sumFin_posSubdivVec_eval (n : Nat) (u v : Fin n) (huv : u ≠ v)
+    (b mu : Int) (y : Fin n → Int) :
+    sumFin (n + 1) (fun i =>
+      posSubdivVec n u v b mu i * (if h : i.val < n then y ⟨i.val, h⟩ else y v)) = b * y u := by
+  change sumFin n (fun i =>
+      posSubdivVec n u v b mu i.castSucc *
+        (if h : i.castSucc.val < n then y ⟨i.castSucc.val, h⟩ else y v)) +
+    posSubdivVec n u v b mu ⟨n, Nat.lt_succ_self n⟩ *
+      (if h : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).val < n then y ⟨n, h⟩ else y v) = b * y u
+  have hLast : posSubdivVec n u v b mu ⟨n, Nat.lt_succ_self n⟩ *
+      (if h : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)).val < n then y ⟨n, h⟩ else y v) =
+      mu * y v := by
+    simp [posSubdivVec]
+  rw [hLast]
+  have hvu : v ≠ u := fun h => huv h.symm
+  have hSplit : sumFin n (fun i =>
+      posSubdivVec n u v b mu i.castSucc *
+        (if h : i.castSucc.val < n then y ⟨i.castSucc.val, h⟩ else y v)) =
+      sumFin n (fun i => (if i = v then -(mu * y i) else 0) + (if i = u then b * y i else 0)) := by
+    congr 1; funext i
+    have hi : i.castSucc.val < n := i.isLt
+    have hne : i.castSucc.val ≠ n := Nat.ne_of_lt hi
+    simp only [posSubdivVec, hi, hne, ↓reduceIte]
+    cases hv : decide (i = v) with
+    | true =>
+      have hiv : i = v := of_decide_eq_true hv
+      subst hiv
+      simp [hvu, Int.neg_mul]
+    | false =>
+      have hiv : i ≠ v := of_decide_eq_false hv
+      have h1 : i.val ≠ v.val := fun h => hiv (Fin.ext h)
+      cases hu : decide (i = u) with
+      | true =>
+        have hiu : i = u := of_decide_eq_true hu
+        subst hiu
+        simp [h1, hiv]
+      | false =>
+        have hiu : i ≠ u := of_decide_eq_false hu
+        have h2 : i.val ≠ u.val := fun h => hiu (Fin.ext h)
+        simp [hiv, hiu, h1, h2]
+  rw [hSplit, sumFin_add, sumFin_delta n (fun i => -(mu * y i)) v,
+      sumFin_delta n (fun i => b * y i) u]
+  omega
+
+/-- All-order Positive-Edge Subdivision Reduction Lemma (Part b): exact dual pairing identity. -/
+theorem positive_edge_subdivision_dual_eq
+    (n r : Nat) (A : Fin n → Fin n → Int) (W : Fin n → Fin r → Int)
+    (u v : Fin n) (huv : u ≠ v) (b mu : Int) :
+    frobInner (n + 1) (posSubdivMat n A u v b mu)
+      (gramMatrix (n + 1) r (posSubdivGram n r W v)) =
+    mu * frobInner n A (gramMatrix n r W) + (b * b) * gramMatrix n r W u u := by
+  rw [frobInner_gram_eq_sum_quad, frobInner_gram_eq_sum_quad]
+  have hBody : (fun col : Fin r =>
+      quadForm (n + 1) (posSubdivMat n A u v b mu) (fun i => posSubdivGram n r W v i col)) =
+      (fun col : Fin r =>
+        mu * quadForm n A (fun i => W i col) + (b * b) * (W u col * W u col)) := by
+    funext col
+    unfold posSubdivMat
+    rw [quadForm_add, quadForm_scale, quadForm_padZero,
+        quadForm_rank1 (n + 1) 1 (posSubdivVec n u v b mu) (fun i => posSubdivGram n r W v i col),
+        Int.one_mul]
+    have hEval := sumFin_posSubdivVec_eval n u v huv b mu (fun i => W i col)
+    have hSub : (fun i : Fin (n + 1) =>
+        posSubdivVec n u v b mu i * posSubdivGram n r W v i col) =
+        (fun i : Fin (n + 1) =>
+          posSubdivVec n u v b mu i * (if h : i.val < n then W ⟨i.val, h⟩ col else W v col)) := by
+      funext i; rfl
+    rw [hSub, hEval]
+    have hCast : (fun i : Fin n => posSubdivGram n r W v i.castSucc col) = (fun i => W i col) := by
+      funext i; simp [posSubdivGram, i.isLt]
+    rw [hCast]
+    have hSq : (b * W u col) * (b * W u col) = (b * b) * (W u col * W u col) := by
+      rw [Int.mul_assoc, Int.mul_left_comm (W u col) b (W u col), ← Int.mul_assoc]
+    rw [hSq]
+  rw [hBody, sumFin_add, sumFin_mul_left, sumFin_mul_left]
+  rfl
+
+theorem posSubdivGram_nonneg (n r : Nat) (W : Fin n → Fin r → Int) (v : Fin n)
+    (hX : IsEntrywiseNonneg n (gramMatrix n r W)) :
+    IsEntrywiseNonneg (n + 1) (gramMatrix (n + 1) r (posSubdivGram n r W v)) := by
+  intro i j
+  unfold gramMatrix posSubdivGram
+  cases hbi : decide (i.val < n) <;> cases hbj : decide (j.val < n)
+  · have hi : ¬ i.val < n := of_decide_eq_false hbi
+    have hj : ¬ j.val < n := of_decide_eq_false hbj
+    simp only [hi, hj, ↓reduceDIte]
+    exact hX v v
+  · have hi : ¬ i.val < n := of_decide_eq_false hbi
+    have hj : j.val < n := of_decide_eq_true hbj
+    simp only [hi, hj, ↓reduceDIte]
+    exact hX v ⟨j.val, hj⟩
+  · have hi : i.val < n := of_decide_eq_true hbi
+    have hj : ¬ j.val < n := of_decide_eq_false hbj
+    simp only [hi, hj, ↓reduceDIte]
+    exact hX ⟨i.val, hi⟩ v
+  · have hi : i.val < n := of_decide_eq_true hbi
+    have hj : j.val < n := of_decide_eq_true hbj
+    simp only [hi, hj, ↓reduceDIte]
+    exact hX ⟨i.val, hi⟩ ⟨j.val, hj⟩
+
+/-- All-order Positive-Edge Subdivision Reduction Lemma (Part c): preserves non-SPN-ness. -/
+theorem positive_edge_subdivision_not_SPN
+    (n r : Nat) (A : Fin n → Fin n → Int) (W : Fin n → Fin r → Int)
+    (u v : Fin n) (huv : u ≠ v) (b mu : Int)
+    (hX : IsEntrywiseNonneg n (gramMatrix n r W))
+    (hNeg : mu * frobInner n A (gramMatrix n r W) + (b * b) * gramMatrix n r W u u < 0) :
+    ¬ IsRationalSPN (n + 1) (posSubdivMat n A u v b mu) := by
+  apply not_rationalSPN_of_gram_dual _ (posSubdivGram n r W v)
+  · exact posSubdivGram_nonneg n r W v hX
+  · rw [positive_edge_subdivision_dual_eq n r A W u v huv b mu]
+    exact hNeg
+
+-- ============================================================================
+-- 7. Explicit 10x10 integer matrix A10 on H_4 = Theta(1,3,3,3,3)_{(-,M,M,M,M)}
+-- ============================================================================
+
+def padZero6to10 (A : Fin 6 → Fin 6 → Int) (i j : Fin 10) : Int :=
+  if h : i.val < 6 ∧ j.val < 6 then A ⟨i.val, h.1⟩ ⟨j.val, h.2⟩ else 0
+
+theorem quadForm_padZero6to10 (A : Fin 6 → Fin 6 → Int) (x : Fin 10 → Int) :
+    quadForm 10 (padZero6to10 A) x =
+      quadForm 6 A (fun i => x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩) := by
+  unfold quadForm
+  have h10 : ∀ (f : Fin 10 → Int),
+      sumFin 10 f = sumFin 6 (fun i => f ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩) +
+        f 6 + f 7 + f 8 + f 9 := fun _ => rfl
+  rw [h10]
+  have hRowZero : ∀ (k : Fin 10), 6 ≤ k.val →
+      sumFin 10 (fun j => padZero6to10 A k j * x k * x j) = 0 := by
+    intro k hk
+    apply sumFin_zero_fn
+    intro j
+    have hnot : ¬ (k.val < 6 ∧ j.val < 6) := by omega
+    simp [padZero6to10, hnot]
+  rw [hRowZero 6 (by decide), hRowZero 7 (by decide),
+      hRowZero 8 (by decide), hRowZero 9 (by decide)]
+  have hMain : sumFin 6 (fun i =>
+      sumFin 10 (fun j =>
+        padZero6to10 A ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ j *
+          x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ * x j)) =
+      sumFin 6 (fun i => sumFin 6 (fun j =>
+        A i j * x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ *
+          x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩)) := by
+    congr 1; funext i
+    rw [h10]
+    have hColZero : ∀ (k : Fin 10), 6 ≤ k.val →
+        padZero6to10 A ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ k *
+          x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ * x k = 0 := by
+      intro k hk
+      have hnk : ¬ k.val < 6 := by omega
+      simp [padZero6to10, hnk]
+    rw [hColZero 6 (by decide), hColZero 7 (by decide),
+        hColZero 8 (by decide), hColZero 9 (by decide)]
+    have hInner : sumFin 6 (fun j =>
+        padZero6to10 A ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩
+          ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩ *
+          x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ *
+          x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩) =
+        sumFin 6 (fun j =>
+          A i j * x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩ *
+            x ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩) := by
+      congr 1; funext j
+      simp [padZero6to10, i.isLt, j.isLt]
+    rw [hInner]
+    omega
+  rw [hMain]
+  dsimp only
+  omega
+
+def vH4_1 : Fin 10 → Int
+  | ⟨1, _⟩ => -2000 | ⟨2, _⟩ => 3 | ⟨6, _⟩ => 2000 | _ => 0
+
+def vH4_2 : Fin 10 → Int
+  | ⟨1, _⟩ => -2000 | ⟨3, _⟩ => 4 | ⟨7, _⟩ => 2000 | _ => 0
+
+def vH4_3 : Fin 10 → Int
+  | ⟨0, _⟩ => -2000 | ⟨4, _⟩ => 4 | ⟨8, _⟩ => 2000 | _ => 0
+
+def vH4_4 : Fin 10 → Int
+  | ⟨0, _⟩ => -2000 | ⟨5, _⟩ => 3 | ⟨9, _⟩ => 2000 | _ => 0
+
+def A10 (i j : Fin 10) : Int :=
+  20 * padZero6to10 M_int i j +
+    (1 * vH4_1 i * vH4_1 j + 1 * vH4_2 i * vH4_2 j) +
+    (1 * vH4_3 i * vH4_3 j + 1 * vH4_4 i * vH4_4 j)
+
+def W10 : Fin 10 → Fin 3 → Int
+  | ⟨0, _⟩, c => W6 0 c
+  | ⟨1, _⟩, c => W6 1 c
+  | ⟨2, _⟩, c => W6 2 c
+  | ⟨3, _⟩, c => W6 3 c
+  | ⟨4, _⟩, c => W6 4 c
+  | ⟨5, _⟩, c => W6 5 c
+  | ⟨6, _⟩, c => W6 1 c
+  | ⟨7, _⟩, c => W6 1 c
+  | ⟨8, _⟩, c => W6 0 c
+  | ⟨9, _⟩, c => W6 0 c
+
+theorem A10_symm : ∀ i j : Fin 10, A10 i j = A10 j i := by decide
+
+/-- Exact signed-graph check for `H_4 = Theta(1,3,3,3,3)_{(-,M,M,M,M)}`:
+    13 edges (9 negative, 4 positive), all other off-diagonal entries zero. -/
+theorem A10_signed_graph_H4 :
+    (∀ i j : Fin 10, i.val < j.val →
+      (A10 i j < 0 ↔
+        ((i.val = 0 ∧ j.val = 1) ∨
+         (i.val = 0 ∧ j.val = 2) ∨ (i.val = 0 ∧ j.val = 3) ∨
+         (i.val = 0 ∧ j.val = 8) ∨ (i.val = 0 ∧ j.val = 9) ∨
+         (i.val = 1 ∧ j.val = 4) ∨ (i.val = 1 ∧ j.val = 5) ∨
+         (i.val = 1 ∧ j.val = 6) ∨ (i.val = 1 ∧ j.val = 7)))) ∧
+    (∀ i j : Fin 10, i.val < j.val →
+      (0 < A10 i j ↔
+        ((i.val = 2 ∧ j.val = 6) ∨ (i.val = 3 ∧ j.val = 7) ∨
+         (i.val = 4 ∧ j.val = 8) ∨ (i.val = 5 ∧ j.val = 9)))) := by
+  constructor <;> decide
+
+theorem A10_copositive : IsCopositive 10 A10 := by
+  intro x hx
+  unfold A10
+  rw [quadForm_add, quadForm_add, quadForm_add, quadForm_add,
+      quadForm_scale, quadForm_padZero6to10,
+      quadForm_rank1 10 1 vH4_1 x, quadForm_rank1 10 1 vH4_2 x,
+      quadForm_rank1 10 1 vH4_3 x, quadForm_rank1 10 1 vH4_4 x,
+      Int.one_mul, Int.one_mul, Int.one_mul, Int.one_mul]
+  have hM : 0 ≤ 20 * quadForm 6 M_int
+      (fun i => x ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩) :=
+    Int.mul_nonneg (by decide)
+      (M_int_copositive _ (fun i => hx ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩))
+  have h1 : 0 ≤ sumFin 10 (fun i => vH4_1 i * x i) * sumFin 10 (fun i => vH4_1 i * x i) :=
+    sq_nonneg_int _
+  have h2 : 0 ≤ sumFin 10 (fun i => vH4_2 i * x i) * sumFin 10 (fun i => vH4_2 i * x i) :=
+    sq_nonneg_int _
+  have h3 : 0 ≤ sumFin 10 (fun i => vH4_3 i * x i) * sumFin 10 (fun i => vH4_3 i * x i) :=
+    sq_nonneg_int _
+  have h4 : 0 ≤ sumFin 10 (fun i => vH4_4 i * x i) * sumFin 10 (fun i => vH4_4 i * x i) :=
+    sq_nonneg_int _
+  exact Int.add_nonneg (Int.add_nonneg hM (Int.add_nonneg h1 h2)) (Int.add_nonneg h3 h4)
+
+theorem X10_nonneg : IsEntrywiseNonneg 10 (gramMatrix 10 3 W10) := by
+  unfold IsEntrywiseNonneg
+  decide
+
+theorem A10_frob_X10 : frobInner 10 A10 (gramMatrix 10 3 W10) = -12500 := by decide
+
+theorem A10_not_SPN : ¬ IsRationalSPN 10 A10 :=
+  not_rationalSPN_of_gram_dual A10 W10 X10_nonneg (by rw [A10_frob_X10]; decide)
+
 end SpnGraphs
