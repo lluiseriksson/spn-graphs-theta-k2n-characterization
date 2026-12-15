@@ -1,0 +1,636 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue,
+  pdftitle={SPN Graphs: Positive-Edge Subdivision Reduction, Complete Bipartite and Theta-Graph Classification, and Explicit Integer Certificates},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{definition}[theorem]{Definition}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\COP}{\mathcal{COP}}
+\newcommand{\SPN}{\mathcal{SPN}}
+\newcommand{\PSD}{\mathcal{PSD}}
+\newcommand{\NN}{\mathcal{N}}
+\newcommand{\DNN}{\mathcal{DNN}}
+\newcommand{\Sym}{\mathcal{S}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\tr}{\operatorname{tr}}
+
+\title{SPN Graphs: Positive-Edge Subdivision Reduction, Complete Bipartite and Theta-Graph Classification, and Explicit Integer Certificates}
+\author{Lluis Eriksson}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A simple graph $G$ is called an \emph{SPN graph} if every copositive matrix whose off-diagonal zero-nonzero pattern is $G$ decomposes as the sum of a positive semidefinite matrix and an entrywise nonnegative matrix. Introduced by Shaked-Monderer (2016), the complete characterization of SPN graphs was narrowed by Shaked-Monderer (2016, 2018), Hogben and Shaked-Monderer (2019), and Drury (2020) to a single remaining open graph family: subdivisions of the 5-vertex triangle graph $T_5$.
+
+We establish four main results. First, we introduce an elementary \emph{Positive-Edge Subdivision Reduction Lemma} showing that subdividing any positive edge of a non-SPN signed graph into a positive-negative path of length $2$ preserves non-SPN-ness. Combining this lemma with an unconditional proof (via Hildebrand's classification of $5 \times 5$ extreme copositive matrices) that the same-side signing of $\Theta(1,2,2,3)$ is SPN, we prove that \emph{all infinitely many subdivisions of $T_5$, and hence the entire open characterization of all SPN graphs, reduce to a single 8-vertex signed graph} $\mathcal{H}_3 = \Theta(1,3,3,3)_{(-,M,M,M)}$. Second, we expose a sharp phase transition on alternating length-3 generalized theta graphs $\Theta(1,3,\dots,3)_{(-,M,\dots,M)}$: for $k = 4$ paths ($10$ vertices) we construct an explicit exact-integer non-SPN matrix $A_{10}$ with positive middle edges $f_i < 1$ and rank-3 integer Gram dual certificate $\langle A_{10}, X_{10} \rangle = -12500 < 0$, whereas for \emph{every} $k \ge 1$ on the $(k+1)$-cone extremal boundary with $f_i \ge 1$ we prove an exact closed-form orthogonal-projection SPN factorization $P^2 = 2P$. Third, we provide explicit small-integer non-SPN witnesses $M_{\mathrm{int}}$ on $T_6$ and $A_{\mathrm{int}}$ on $K_{2,5}$ with a three-cone elementary algebraic copositivity proof, exact rank-3 integer Gram doubly nonnegative certificates ($\langle M_{\mathrm{int}}, X_6 \rangle = -3386$, $\langle A_{\mathrm{int}}, X_7 \rangle = -338600$), and an all-order pure-integer rank-1 negative-edge subdivision lift, yielding a self-contained classification of all complete bipartite SPN graphs $K_{p,q}$ ($p=1$, or $p=2$ and $q \le 4$) and all subdivisions of $T_n$ ($n \ge 6$). Fourth, we establish a sharp signed-graph dichotomy on $K_{2,n}$ and $T_n$ via exact integer Cauchy-Schwarz apex splitting for all $(r,k,m) \ge (1,2,2)$ and a four-line Cauchy-Schwarz repair of Shaked-Monderer's Lemma 6.2 in the regime $k = 1$, $b \ge ur$. All integer witnesses, polynomial identities, and the all-order negative-edge subdivision theorem are machine-checked in pure \texttt{Init}-only Lean 4.36.0 alongside zero-float rational and 50-digit \texttt{mpmath} verification suites.
+\end{abstract}
+
+\section{Introduction}
+
+Let $\Sym_n$ denote the space of real symmetric $n \times n$ matrices equipped with the Frobenius inner product $\langle A, B \rangle = \tr(AB)$. A matrix $A \in \Sym_n$ is \emph{copositive} ($A \in \COP_n$) if $x^T A x \ge 0$ for all $x \in \R_{\ge 0}^n$, and \emph{SPN} ($A \in \SPN_n$) if $A = P + N$ for some positive semidefinite matrix $P \in \PSD_n$ and entrywise nonnegative matrix $N \in \NN_n$. Clearly $\SPN_n \subseteq \COP_n$, with equality for $n \le 4$ by Diananda's theorem \cite{Diananda1962} and strict inclusion for $n \ge 5$, witnessed by the $5 \times 5$ Horn matrix. The dual cone of $\SPN_n$ is the cone $\DNN_n = \PSD_n \cap \NN_n$ of doubly nonnegative matrices: by conic duality, $A \in \Sym_n$ fails to be SPN if and only if there exists $X \in \DNN_n$ such that $\langle A, X \rangle < 0$.
+
+For $A \in \Sym_n$, its \emph{graph} $G(A)$ has vertex set $\{1, \dots, n\}$ and edge set $\{ij : i \ne j,\ a_{ij} \ne 0\}$, and its \emph{signed graph} $\mathcal{G}(A)$ assigns to each edge $ij$ the sign of $a_{ij}$. We write $G_+(A)$ and $G_-(A)$ for the spanning subgraphs formed by positive and negative edges, respectively. Following Shaked-Monderer \cite{Shaked2016}, a simple graph $G$ is an \emph{SPN graph} if every $A \in \COP_n$ with $G(A) = G$ belongs to $\SPN_n$, and a signed graph $\mathcal{G}$ is an \emph{SPN signed graph} if every $A \in \COP_n$ with $\mathcal{G}(A) = \mathcal{G}$ belongs to $\SPN_n$.
+
+\subsection{Historical Context and Open Frontier}
+
+In her foundational 2016 paper \cite{Shaked2016}, Shaked-Monderer established necessary conditions in terms of forbidden subdivisions (subdivisions of the fan $F_5$, the graph $CD_6$, and subdivisions of $K_4$ with $2$ to $5$ subdivided edges) and sufficient conditions in terms of $2$-connected blocks, and posed three conjectures (numbered Conjectures 9.11, 9.12, and 9.13 in the published journal version \cite{Shaked2016}, and Conjectures 9.12, 9.13, and 9.14 in the preprint \texttt{arXiv:1604.02172}):
+\begin{enumerate}[label=(\roman*)]
+  \item Every subdivision of the triangle graph $T_n$ (consisting of $n-2$ triangles sharing a common base edge) is SPN.
+  \item Every subdivision of $K_4$ in which all six edges are subdivided is SPN.
+  \item The forbidden subdivisions of Theorem 9.9 (preprint Theorem 9.10) of \cite{Shaked2016} completely characterize SPN graphs.
+\end{enumerate}
+
+Subsequent developments reshaped this landscape:
+\begin{itemize}
+  \item In a corrigendum \cite{Shaked2018}, Shaked-Monderer identified an algebraic error in Lemma 6.2 of \cite{Shaked2016} (specifically in the Schur complement computation $P/I$), which invalidated her proofs that $T_n$ ($n \ge 6$) and $K_{2,n}$ ($n \ge 5$) are SPN. Using Hildebrand's description of extreme rays of $\COP_5$ \cite{Hildebrand2012,DDGH2013a}, she proved $T_5$ and $K_{2,4}$ are SPN, leaving $T_n$ ($n \ge 6$) and $K_{2,n}$ ($n \ge 5$) open.
+  \item Hogben and Shaked-Monderer \cite{HogbenShaked2019} refuted conjecture (ii), proving that a subdivision of $K_4$ is SPN if and only if at most one edge is subdivided.
+  \item Drury \cite{Drury2020} proved that $T_6$ is not SPN via a trigonometric family $A(\theta)$ ($0 < \theta < \pi/6$) whose copositivity is verified through $4 \times 4$ principal submatrices and whose non-SPN-ness follows from a linear system forced by four zero vectors. Because every one of the five internally disjoint base-to-base paths in Drury's $A(\theta)$ contains a negative edge, combining Drury \cite{Drury2020} with Shaked-Monderer's negative-edge subdivision corollary (\cite[Corollary 8.2]{Shaked2016}) already implies that $K_{2,5}$ and every subdivision of $T_6$ are not SPN.
+\end{itemize}
+
+By Remark 9.10 (preprint Remark 9.11) of \cite{Shaked2016}, every $2$-connected graph containing no subdivision of $F_5$, no subdivision of $CD_6$, no subdivision of $K_4$ with at least two subdivided edges, and no subdivision of $T_6$ must be an edge $K_2$, a cycle $C_k$, a subdivision of $K_4$ with at most one subdivided edge ($DR_k$), a subdivision of $T_4$ (the diamond), or a subdivision of $T_5$. Since $K_2$, $C_k$, $DR_k$, and all subdivisions of $T_4$ are known to be SPN \cite{Shaked2016}, \emph{subdivisions of $T_5$ constitute the sole remaining open family in the complete characterization of all SPN graphs} (see also the recent survey \cite{Shaked2025}).
+
+\subsection{Summary of Main Results}
+
+Write $\Theta(\ell_1, \dots, \ell_r)$ for the generalized theta graph consisting of two base vertices $u, v$ joined by $r$ internally vertex-disjoint paths of lengths $\ell_1 \le \dots \le \ell_r$ (with $\ell_2 \ge 2$ for simplicity). Thus $T_n = \Theta(1, 2, \dots, 2)$ ($r = n - 1$ paths) and $K_{2,n} = \Theta(2, 2, \dots, 2)$ ($r = n$ paths). On paths of lengths $2$ and $3$, we denote the alternating sign patterns from $u$ to $v$ by:
+\[
+  L \colon u \stackrel{-}{\mathord{-}} a \stackrel{+}{\mathord{-}} v, \qquad
+  R \colon u \stackrel{+}{\mathord{-}} b \stackrel{-}{\mathord{-}} v, \qquad
+  M \colon u \stackrel{-}{\mathord{-}} c \stackrel{+}{\mathord{-}} d \stackrel{-}{\mathord{-}} v.
+\]
+Our contributions are organized as follows:
+
+\begin{enumerate}[label=\textbf{(\arabic*)}]
+  \item \textbf{Positive-Edge Subdivision Reduction Lemma and Reduction of the Entire SPN Graph Characterization to $\mathcal{H}_3$ (Section~\ref{sec:pos-subd}).}
+  In Lemma~\ref{lem:pos-subd}, we prove a new, four-line counterpart to Shaked-Monderer's negative-edge subdivision lemma: subdividing any positive edge $uv$ of a signed graph $\mathcal{G}$ into $u \stackrel{+}{\mathord{-}} w \stackrel{-}{\mathord{-}} v$ preserves non-SPN-ness. In Theorem~\ref{thm:same-side-spn}, we prove unconditionally via Hildebrand's $S(\theta)$ family that the same-side signed graph $\Theta(1,2,2,3)_{(-,L,L,M)}$ is SPN. Combining these results, Theorem~\ref{thm:single-graph-reduction} proves that \emph{every subdivision of $T_5$ is SPN if and only if the single 8-vertex signed graph $\mathcal{H}_3 = \Theta(1,3,3,3)_{(-,M,M,M)}$ is SPN}. Consequently, the complete characterization of all SPN graphs reduces to deciding $\mathcal{H}_3$ alone (Corollary~\ref{cor:full-char-reduction}).
+
+  \item \textbf{Sharp Phase Transition on Alternating Length-3 Theta Graphs (Section~\ref{sec:allM-phase}).}
+  Applying Lemma~\ref{lem:pos-subd} simultaneously to all four positive edges of our integer $T_6$ witness yields an explicit $10 \times 10$ integer copositive non-SPN matrix $A_{10}$ on $\Theta(1,3,3,3,3)_{(-,M,M,M,M)}$ with rank-3 integer Gram dual $\langle A_{10}, X_{10} \rangle = -12500 < 0$ (Theorem~\ref{thm:allM4-nonspn}), where the normalized middle positive entries satisfy $f_i < 1$. In sharp contrast, Theorem~\ref{thm:orth-proj} proves that for \emph{every} $k \ge 1$, every copositive matrix on $\Theta(1,3,\dots,3)_{(-,M,\dots,M)}$ with $f_i \ge 1$ on the $(k+1)$-cone extremal boundary $\alpha_m \beta_m = t^2$ admits an exact closed-form lower-triangular orthogonal-projection PSD minorant $P \le A$ satisfying $P^2 = 2P$, and is therefore SPN.
+
+  \item \textbf{Explicit Small-Integer Witnesses on $T_6$ and $K_{2,5}$, All-Order Integer Subdivision Lifting, and Complete Bipartite Classification (Section~\ref{sec:integer-witnesses}).}
+  Complementing Drury's trigonometric $T_6$ construction \cite{Drury2020}, Theorem~\ref{thm:t6-k25} presents explicit small-integer matrices $M_{\mathrm{int}} \in \COP_6 \setminus \SPN_6$ on $T_6$ and $A_{\mathrm{int}} \in \COP_7 \setminus \SPN_7$ on $K_{2,5}$, with a completely elementary three-cone polynomial-SOS copositivity proof and explicit rank-3 integer Gram DNN certificates $X_6 = W_6 W_6^T \ge 0$ ($\langle M_{\mathrm{int}}, X_6 \rangle = -3386$) and $X_7 = W_7 W_7^T \ge 0$ ($\langle A_{\mathrm{int}}, X_7 \rangle = -338600$). Lemma~\ref{lem:pure-int-subd} gives a square-root-free pure-integer rank-1 negative-edge subdivision operator with a $0/1$ lifting matrix preserving $\langle \widehat{A}, \widehat{X} \rangle = \langle A, X \rangle$ identically, yielding a completely self-contained classification of all complete bipartite SPN graphs $K_{p,q}$ and all subdivisions of $T_n$ for $n \ge 6$ (Theorem~\ref{thm:kpq-theta}).
+
+  \item \textbf{Signed-Graph Dichotomy on $K_{2,n}$ and $T_n$ and Repair of Shaked-Monderer's Lemma 6.2 (Section~\ref{sec:signed-dichotomy}).}
+  For $K_{2,n}$ without $(+,+)$ apexes, let $(r, k, m)$ count apexes of signs $(-,-)$, $(-,+)$, and $(+,-)$. Theorem~\ref{thm:signed-dichotomy} proves SPN-ness unconditionally whenever $r = 0$, $k = 0$, $m = 0$, or ($\min(k,m) = 1$ and $\max(k,m) \le 2$), and constructs an explicit exact-integer non-SPN family via Cauchy-Schwarz apex splitting for \emph{every} triple with $r \ge 1$, $k \ge 2$, $m \ge 2$. Finally, Theorem~\ref{thm:lem62-repair} pinpoints the exact failure in \cite[Lemma 6.2]{Shaked2016} ($s - \|d\|^2$ versus $s - r^2$) and repairs it via a four-line Cauchy-Schwarz proof whenever $k = 1$ and $b \ge ur$ (which holds automatically whenever $k = 1$ and $u = 1$) for arbitrary $m \ge 1$.
+\end{enumerate}
+
+All integer constructions, polynomial identities, and the all-order pure-integer negative-edge subdivision theorem are formally verified in pure \texttt{Init}-only Lean 4.36.0 (Section~\ref{sec:verification}), accompanied by an AST-checked zero-float rational script, a 50-digit \texttt{mpmath} check, and an adversarial \texttt{pytest} suite in the public companion repository \cite{Repo2026}.
+
+\section{Preliminaries}
+
+We recall several standard facts from \cite{Shaked2016,Shaked2018} that will be used repeatedly.
+\begin{enumerate}[label=(P\arabic*)]
+  \item \textbf{Diagonal scaling and zero diagonal:} If $D$ is a positive diagonal matrix, then $A \in \COP_n$ (resp.\ $\SPN_n$) if and only if $DAD \in \COP_n$ (resp.\ $\SPN_n$), and $\mathcal{G}(DAD) = \mathcal{G}(A)$. If $A \in \COP_n$ has $a_{ii} = 0$, then copositivity forces row $i$ of $A$ to be nonnegative, so $A \in \SPN_n$ if and only if the principal submatrix $A(i)$ obtained by deleting row and column $i$ is SPN.
+  \item \textbf{Copositive $Z$-matrices are PSD:} If $A \in \COP_n$ has all off-diagonal entries nonpositive, then for every $x \in \R^n$ we have $x^T A x \ge |x|^T A |x| \ge 0$, so $A \in \PSD_n$.
+  \item \textbf{Nonnegative bordering and Schur complements (\cite[Lemmas 3.1, 3.3, 3.4]{Shaked2016}):}
+    \begin{itemize}
+      \item If $A \in \COP_n$ has a PSD principal submatrix of order $n - 1$, then $A \in \SPN_n$.
+      \item If row $i$ of $A \in \COP_n$ has all off-diagonal entries nonnegative, then $A \in \SPN_n$ if and only if $A(i) \in \SPN_{n-1}$.
+      \item If row $i$ of $A \in \COP_n$ has $a_{ii} > 0$ and all off-diagonal entries nonpositive, then the Schur complement $A/A[i] = A(i) - a_{ii}^{-1} a a^T$ (where $a$ is column $i$ without $a_{ii}$) is copositive, and $A \in \SPN_n$ if and only if $A/A[i] \in \SPN_{n-1}$.
+    \end{itemize}
+  \item \textbf{Disconnected negative graph and subgraphs (\cite[Lemma 3.7, Lemma 4.2, Corollary 4.4]{Shaked2016}):} If $A \in \COP_n$ and the induced subgraph $G(A)[C]$ is SPN for every connected component $C$ of $G_-(A)$, then $A \in \SPN_n$. Every subgraph of an SPN graph is SPN, and a graph is SPN if and only if each of its $2$-connected blocks is SPN.
+  \item \textbf{Known SPN graphs (\cite{Shaked2016,Shaked2018}):} Every graph on at most $4$ vertices, every tree, every cycle $C_k$, every subdivision of $T_4$, every $DR_k$ ($K_4$ with at most one edge subdivided), $T_5$, and $K_{2,4}$ are SPN.
+  \item \textbf{Hildebrand matrices (\cite{Hildebrand2012,DDGH2013a,Shaked2018}):} For $\theta = (\theta_1, \dots, \theta_5) \in \R_{\ge 0}^5$ with $\sum_{i=1}^5 \theta_i \le \pi$, let $i \oplus k \in \{1, \dots, 5\}$ denote cyclic addition modulo $5$, and define the symmetric $5 \times 5$ matrix $S(\theta)$ with diagonal $1$, adjacent entries $S(\theta)_{i, i \oplus 1} = -\cos(\theta_i)$, and non-adjacent entries $S(\theta)_{i, i \oplus 2} = \cos(\theta_i + \theta_{i \oplus 1})$. Then $S(\theta) \in \COP_5$, $S(\theta) \in \PSD_5$ whenever $\sum_{i=1}^5 \theta_i = \pi$, and by \cite[Corollary 5.8]{DDGH2013a}, every $B \in \COP_5 \setminus \SPN_5$ with $\diag(B) = \mathbf{1}$ satisfies $P^T B P \ge S(\theta)$ entrywise for some permutation matrix $P$ and some $\theta \in \R_{\ge 0}^5$ with $\sum_{i=1}^5 \theta_i < \pi$.
+\end{enumerate}
+
+\section{Explicit Integer Witnesses on \texorpdfstring{$T_6$}{T6} and \texorpdfstring{$K_{2,5}$}{K2,5}, Subdivision Lifting, and Bipartite Classification}
+\label{sec:integer-witnesses}
+
+\subsection{Small-Integer Witnesses and Elementary 3-Cone Proof}
+
+Consider the symmetric $6 \times 6$ integer matrix $M_{\mathrm{int}}$ and the $6 \times 3$ integer matrix $W_6$:
+\begin{equation}\label{eq:Mint-W6}
+  M_{\mathrm{int}} =
+  \begin{pmatrix}
+    400 & -361 & -384 & -112 & 400 & 300 \\
+    -361 & 400 & 300 & 400 & -112 & -384 \\
+    -384 & 300 & 400 & 0 & 0 & 0 \\
+    -112 & 400 & 0 & 400 & 0 & 0 \\
+    400 & -112 & 0 & 0 & 400 & 0 \\
+    300 & -384 & 0 & 0 & 0 & 400
+  \end{pmatrix},
+  \qquad
+  W_6 =
+  \begin{pmatrix}
+    57 & 36 & 6 \\
+    57 & -36 & 6 \\
+    36 & 37 & -9 \\
+    6 & 8 & -9 \\
+    6 & -8 & -9 \\
+    36 & -37 & -9
+  \end{pmatrix}.
+\end{equation}
+Notice that $M_{\mathrm{int}}$ is constructed from the Pythagorean triple $(24, 7, 25)$ via $400 \cdot (24/25) = 384$, $400 \cdot (7/25) = 112$, $400 \cdot (3/4) = 300$, and the negative rational square $-361 = -19^2$. Lifting $M_{\mathrm{int}}$ by the rank-1 positive semidefinite update $v v^T$ with $v = (-19, -19, 0, 0, 0, 0, 20)^T$ cancels the base entry $(1,2)$ and yields the $7 \times 7$ integer matrix $A_{\mathrm{int}}$ and $7 \times 3$ integer matrix $W_7$:
+\begin{equation}\label{eq:Aint-W7}
+  A_{\mathrm{int}} =
+  \begin{pmatrix}
+    761 & 0 & -384 & -112 & 400 & 300 & -380 \\
+    0 & 761 & 300 & 400 & -112 & -384 & -380 \\
+    -384 & 300 & 400 & 0 & 0 & 0 & 0 \\
+    -112 & 400 & 0 & 400 & 0 & 0 & 0 \\
+    400 & -112 & 0 & 0 & 400 & 0 & 0 \\
+    300 & -384 & 0 & 0 & 0 & 400 & 0 \\
+    -380 & -380 & 0 & 0 & 0 & 0 & 400
+  \end{pmatrix},
+  \quad
+  W_7 =
+  \begin{pmatrix}
+    570 & 360 & 60 \\
+    570 & -360 & 60 \\
+    360 & 370 & -90 \\
+    60 & 80 & -90 \\
+    60 & -80 & -90 \\
+    360 & -370 & -90 \\
+    1083 & 0 & 114
+  \end{pmatrix}.
+\end{equation}
+
+\begin{theorem}\label{thm:t6-k25}
+The integer matrices $M_{\mathrm{int}}$ and $A_{\mathrm{int}}$ satisfy:
+\begin{enumerate}[label=(\alph*)]
+  \item $G(M_{\mathrm{int}}) = T_6$ and $M_{\mathrm{int}} \in \COP_6 \setminus \SPN_6$, certified by the rank-3 doubly nonnegative matrix $X_6 = W_6 W_6^T \in \DNN_6 \cap \Z_{\ge 0}^{6 \times 6}$ with $\langle M_{\mathrm{int}}, X_6 \rangle = -3386 < 0$. Moreover, every one of the five internally disjoint $1$-$2$ paths in $T_6$ contains a negative edge of $\mathcal{G}(M_{\mathrm{int}})$.
+  \item $G(A_{\mathrm{int}}) = K_{2,5}$ and $A_{\mathrm{int}} \in \COP_7 \setminus \SPN_7$, certified by the rank-3 doubly nonnegative matrix $X_7 = W_7 W_7^T \in \DNN_7 \cap \Z_{\ge 0}^{7 \times 7}$ with $\langle A_{\mathrm{int}}, X_7 \rangle = -338600 < 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} The graph $G(M_{\mathrm{int}}) = T_6$ and the negative edges $(1,2) = -361$, $(1,3) = -384$, $(1,4) = -112$, $(2,5) = -112$, $(2,6) = -384$ (one on each of the five $1$-$2$ paths) are read directly from \eqref{eq:Mint-W6}. Notice that $M_{\mathrm{int}}$ is invariant under the involution $\tau = (1\,2)(3\,6)(4\,5)$.
+
+To prove $M_{\mathrm{int}} \in \COP_6$, let $y = (u_1, u_2, w_1, w_2, w_3, w_4)^T \in \R_{\ge 0}^6$. By $\tau$-symmetry we may assume without loss of generality that $u_1 \ge u_2 \ge 0$. Multiplying $y^T M_{\mathrm{int}} y$ by $400$ yields
+\[
+  400\, y^T M_{\mathrm{int}} y
+  = 160000 u_1^2 - 288800 u_1 u_2 + 160000 u_2^2 + \sum_{k=1}^4 \bigl((400 w_k)^2 - 800 L_k w_k\bigr),
+\]
+where $L_1 = 384 u_1 - 300 u_2$, $L_2 = 112 u_1 - 400 u_2$, $L_3 = -400 u_1 + 112 u_2$, and $L_4 = -300 u_1 + 384 u_2$. For every $k$ and $w_k \ge 0$, we have $(400 w_k)^2 - 800 L_k w_k \ge 0$ whenever $L_k \le 0$, and $(400 w_k)^2 - 800 L_k w_k = (400 w_k - L_k)^2 - L_k^2 \ge -L_k^2$ unconditionally. Since $u_1 \ge u_2 \ge 0$, we always have $L_3 = -400 u_1 + 112 u_2 \le 0$. We partition the sector $0 \le u_2 \le u_1$ into three cones:
+\begin{itemize}
+  \item \emph{Cone I ($0 \le 25 u_2 \le 7 u_1$):} Here $L_4 = -300 u_1 + 384 u_2 \le 0$ as well, so bounding the terms for $k = 1, 2$ by $-L_1^2 - L_2^2$ and $k = 3, 4$ by $0$ gives
+  \[
+    400\, y^T M_{\mathrm{int}} y \ge Q_{\mathrm{I}}(u_1, u_2)
+    := 31200 u_1 u_2 - 90000 u_2^2
+    = 1200 u_2 \bigl(5 u_1 + 3(7 u_1 - 25 u_2)\bigr) \ge 0.
+  \]
+  \item \emph{Cone II ($7 u_1 \le 25 u_2$ and $32 u_2 \le 25 u_1$):} Here $L_2 = 16(7 u_1 - 25 u_2) \le 0$ and $L_4 = 12(32 u_2 - 25 u_1) \le 0$. Bounding only $k = 1$ by $-L_1^2$ and $k = 2, 3, 4$ by $0$ gives
+  \[
+    400\, y^T M_{\mathrm{int}} y \ge Q_{\mathrm{II}}(u_1, u_2)
+    := 12544 u_1^2 - 58400 u_1 u_2 + 70000 u_2^2,
+  \]
+  which is globally positive definite since
+  \[
+    49\, Q_{\mathrm{II}}(u_1, u_2) = (784 u_1 - 1825 u_2)^2 + 99375 u_2^2 \ge 0.
+  \]
+  \item \emph{Cone III ($25 u_1 \le 32 u_2 \le 32 u_1$):} Here $L_2 \le 0$, so bounding $k = 1, 4$ by $-L_1^2 - L_4^2$ and $k = 2, 3$ by $0$ gives $400\, y^T M_{\mathrm{int}} y \ge Q_{\mathrm{III}}(u_1, u_2) := -77456 u_1^2 + 172000 u_1 u_2 - 77456 u_2^2$. Setting $p = 32 u_2 - 25 u_1 \ge 0$ and $q = u_1 - u_2 \ge 0$, direct expansion verifies the exact identity
+  \[
+    49\, Q_{\mathrm{III}}(u_1, u_2) = 17088 p^2 + 974016 p q + 9875056 q^2 \ge 0.
+  \]
+\end{itemize}
+Hence $M_{\mathrm{int}} \in \COP_6$. For non-SPN-ness, direct multiplication yields
+\[
+  X_6 = W_6 W_6^T =
+  \begin{pmatrix}
+    4581 & 1989 & 3330 & 576 & 0 & 666 \\
+    1989 & 4581 & 666 & 0 & 576 & 3330 \\
+    3330 & 666 & 2746 & 593 & 1 & 8 \\
+    576 & 0 & 593 & 181 & 53 & 1 \\
+    0 & 576 & 1 & 53 & 181 & 593 \\
+    666 & 3330 & 8 & 1 & 593 & 2746
+  \end{pmatrix} \ge 0.
+\]
+Clearly $X_6 \in \PSD_6 \cap \NN_6 = \DNN_6$, and direct summation gives $\langle M_{\mathrm{int}}, X_6 \rangle = -3386 < 0$. Since $\langle P + N, X_6 \rangle \ge 0$ for all $P \in \PSD_6$ and $N \in \NN_6$, it follows that $M_{\mathrm{int}} \notin \SPN_6$.
+
+\emph{Part (b).} By inspection of \eqref{eq:Aint-W7}, $G(A_{\mathrm{int}}) = K_{2,5}$. For any $x = (y, z)^T \in \R_{\ge 0}^7$ with $y \in \R_{\ge 0}^6$ and $z \ge 0$, the rank-1 identity $A_{\mathrm{int}} = \diag(M_{\mathrm{int}}, 0) + v v^T$ gives
+\[
+  x^T A_{\mathrm{int}} x = y^T M_{\mathrm{int}} y + \bigl(20 z - 19(y_1 + y_2)\bigr)^2 \ge y^T M_{\mathrm{int}} y \ge 0,
+\]
+so $A_{\mathrm{int}} \in \COP_7$. Define the nonnegative lifting matrix $L_{\mathrm{int}} = \begin{pmatrix} 20 I_6 \\ 19 (e_1 + e_2)^T \end{pmatrix} \in \Z_{\ge 0}^{7 \times 6}$. Since $v^T L_{\mathrm{int}} = 0$, we obtain $L_{\mathrm{int}}^T A_{\mathrm{int}} L_{\mathrm{int}} = 400 M_{\mathrm{int}}$. Moreover, $L_{\mathrm{int}} W_6 = 2 W_7$, so $X_7 = W_7 W_7^T = \frac{1}{4} L_{\mathrm{int}} X_6 L_{\mathrm{int}}^T \in \DNN_7 \cap \Z_{\ge 0}^{7 \times 7}$ and
+\[
+  \langle A_{\mathrm{int}}, X_7 \rangle = \tfrac{1}{4} \langle L_{\mathrm{int}}^T A_{\mathrm{int}} L_{\mathrm{int}}, X_6 \rangle = 100 \langle M_{\mathrm{int}}, X_6 \rangle = -338600 < 0.
+\]
+Hence $A_{\mathrm{int}} \notin \SPN_7$.
+\end{proof}
+
+\subsection{Pure-Integer Negative-Edge Subdivision and Complete Classification of \texorpdfstring{$K_{p,q}$}{Kp,q} and \texorpdfstring{$T_n$}{Tn} Subdivisions (\texorpdfstring{$n \ge 6$}{n >= 6})}
+
+While Shaked-Monderer's negative-edge subdivision lemma \cite[Lemma 8.1]{Shaked2016} relies on square roots to normalize diagonals, the following square-root-free rank-1 lift preserves both integer entries and exact Gram-DNN dual certificates identically.
+
+\begin{lemma}[Pure-Integer Negative-Edge Subdivision Lift]\label{lem:pure-int-subd}
+Let $A \in \COP_n$ have a strictly negative off-diagonal entry $a_{uv} = -c < 0$ ($u \ne v$, $c > 0$), and suppose $X = W W^T \in \DNN_n$ satisfies $\langle A, X \rangle < 0$. Define the $(n+1) \times (n+1)$ symmetric matrix
+\[
+  \widehat{A} := \begin{pmatrix} A & 0 \\ 0 & 0 \end{pmatrix} + c\, (e_{n+1} - e_u - e_v)(e_{n+1} - e_u - e_v)^T
+\]
+and the $0/1$ lifting matrix $L := \begin{pmatrix} I_n \\ (e_u + e_v)^T \end{pmatrix} \in \{0,1\}^{(n+1) \times n}$. Then:
+\begin{enumerate}[label=(\roman*)]
+  \item $\mathcal{G}(\widehat{A})$ is obtained from $\mathcal{G}(A)$ by subdividing the negative edge $uv$ into the negative path $u \stackrel{-c}{\mathord{-}} (n+1) \stackrel{-c}{\mathord{-}} v$ of length $2$;
+  \item $\widehat{A} \in \COP_{n+1}$;
+  \item $\widehat{X} := (LW)(LW)^T = L X L^T \in \DNN_{n+1}$ satisfies $\langle \widehat{A}, \widehat{X} \rangle = \langle A, X \rangle < 0$, so $\widehat{A} \notin \SPN_{n+1}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), the rank-1 update adds $+c$ to entries $(u,u)$, $(v,v)$, $(u,v)$, and $(v,u)$, cancelling $a_{uv} = -c$ to $0$, and creates diagonal entry $\widehat{a}_{n+1,n+1} = c > 0$ and negative edges $\widehat{a}_{n+1,u} = \widehat{a}_{n+1,v} = -c < 0$, leaving all other entries unchanged. For (ii), every $\widehat{x} = (x, z)^T \in \R_{\ge 0}^{n+1}$ satisfies $\widehat{x}^T \widehat{A} \widehat{x} = x^T A x + c(z - x_u - x_v)^2 \ge x^T A x \ge 0$. For (iii), since $L \ge 0$ and $X \in \DNN_n$, clearly $\widehat{X} = L X L^T \in \DNN_{n+1}$. Because $(e_{n+1} - e_u - e_v)^T L = 0$, we have $L^T \widehat{A} L = A$, whence $\langle \widehat{A}, \widehat{X} \rangle = \langle L^T \widehat{A} L, X \rangle = \langle A, X \rangle < 0$.
+\end{proof}
+
+\begin{theorem}[Complete Classification of $K_{p,q}$ and All Subdivisions of $T_n$, $n \ge 6$]\label{thm:kpq-theta}
+\mbox{}
+\begin{enumerate}[label=(\alph*)]
+  \item Every subdivision of $T_n$ ($n \ge 6$), and in particular every generalized theta graph $\Theta(\ell_1, \dots, \ell_r)$ with $r \ge 5$, is not an SPN graph. This refutes Conjecture 9.11 (for all $n \ge 6$) and Conjecture 9.13 of \cite{Shaked2016}.
+  \item For integers $1 \le p \le q$, the complete bipartite graph $K_{p,q}$ is an SPN graph if and only if $p = 1$ or ($p = 2$ and $q \le 4$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), every subdivision of $T_n$ ($n \ge 6$) contains a subdivision of $T_6$, i.e., a generalized theta graph $\Theta(\ell_1, \dots, \ell_5)$ with $\ell_1 \ge 1$ and $\ell_2, \dots, \ell_5 \ge 2$. Since every one of the five internally disjoint $1$-$2$ paths of $M_{\mathrm{int}}$ on $T_6$ carries a negative edge (Theorem~\ref{thm:t6-k25}(a)), repeated application of Lemma~\ref{lem:pure-int-subd} to a negative edge on each path subdivides that path to any prescribed length $\ell_j$, producing an exact-integer matrix $\widehat{A} \in \COP \setminus \SPN$ with graph $\Theta(\ell_1, \dots, \ell_5)$ and $\langle \widehat{A}, \widehat{X} \rangle = -3386 < 0$. By (P4), every supergraph of $\Theta(\ell_1, \dots, \ell_5)$, hence every subdivision of $T_n$ ($n \ge 6$), is not SPN.
+
+For (b), if $p = 1$ then $K_{1,q}$ is a star (tree) and hence SPN by (P5). If $p = 2$ and $q \le 4$, then $K_{2,q}$ is a subgraph of $K_{2,4}$, which is SPN by \cite{Shaked2018}. If $p = 2$ and $q \ge 5$, then $K_{2,q}$ contains $K_{2,5}$, which is not SPN by Theorem~\ref{thm:t6-k25}(b) and (P4). Finally, if $p \ge 3$ and $q \ge 3$, then $K_{p,q}$ contains $K_{3,3} - e$, which is a subdivision of $K_4$ with two subdivided edges and is therefore not SPN by \cite[Theorem 9.7]{Shaked2016} (preprint Theorem 9.8).
+\end{proof}
+
+\section{Signed-Graph Dichotomy on \texorpdfstring{$K_{2,n}$}{K2,n} and \texorpdfstring{$T_n$}{Tn} and Repair of Shaked-Monderer's Lemma 6.2}
+\label{sec:signed-dichotomy}
+
+Let $\mathcal{G}$ be a signing of $K_{2,n}$ with bipartition $\{1,2\} \cup \{3, \dots, n+2\}$. Any apex of sign type $(+,+)$ corresponds to a nonnegative off-diagonal row and can be peeled inductively by (P3) without affecting SPN-ness. Restricting to signings without $(+,+)$ apexes, the signed graph is uniquely determined up to isomorphism by the triple $(r, k, m)$ counting apexes of types $(-,-)$, $(-,+)$, and $(+,-)$, respectively (with $r + k + m = n$).
+
+\begin{theorem}[Signed-Graph Dichotomy on $K_{2,n}$]\label{thm:signed-dichotomy}
+Let $\mathcal{G}$ be a signing of $K_{2,n}$ with apex counts $(r, k, m)$ of types $(-,-)$, $(-,+)$, and $(+,-)$, and no $(+,+)$ apexes.
+\begin{enumerate}[label=(\alph*)]
+  \item If $r = 0$, or $k = 0$, or $m = 0$, or ($\min(k, m) = 1$ and $\max(k, m) \le 2$), then $\mathcal{G}$ is an SPN signed graph.
+  \item If $r \ge 1$, $k \ge 2$, and $m \ge 2$, then $\mathcal{G}$ is \emph{not} an SPN signed graph; moreover, there is an explicit exact-integer matrix $A^{(r,k,m)} \in \COP_{n+2} \setminus \SPN_{n+2}$ with $\mathcal{G}(A^{(r,k,m)}) = \mathcal{G}$ and an explicit rank-3 integer Gram dual certificate.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Let $A \in \COP_{n+2}$ have $\mathcal{G}(A) = \mathcal{G}$. By (P1), every apex (which has at least one negative incident edge) has positive diagonal.
+\begin{itemize}
+  \item If $r = 0$, then $G_-(A)$ is the disjoint union of two stars $K_{1,k} \sqcup K_{1,m}$. Since the induced subgraph on each component is a tree (SPN by (P5)), $A \in \SPN_{n+2}$ by (P4).
+  \item If $r \ge 1$, the $r$ apexes of type $(-,-)$ are mutually non-adjacent and each has all off-diagonal entries nonpositive. Repeatedly applying (P3) to Schur-complement all $r$ apexes produces a $(k+m+2) \times (k+m+2)$ copositive matrix $B$ on $\{1,2\}$ plus the $k$ apexes of type $(-,+)$ and $m$ apexes of type $(+,-)$, such that $A \in \SPN \iff B \in \SPN$, with negative base entry $B_{12} = -\sum_{i \in R} a_{1i} a_{2i} / a_{ii} < 0$.
+  \item If $m = 0$ (or symmetrically $k = 0$), then deleting row and column $2$ from $B$ leaves a $(k+1) \times (k+1)$ copositive $Z$-matrix $B(2)$, which is PSD by (P2). Hence $B \in \SPN$ by (P3), so $A \in \SPN$.
+  \item If $\min(k, m) = 1$ and $\max(k, m) \le 2$, then $B$ has order $k + m + 2 \le 5$ and graph $T_4$ or $T_5$, both of which are SPN by (P5); hence $B \in \SPN$ and $A \in \SPN$.
+\end{itemize}
+
+\emph{Part (b).} Given $r \ge 1$, $k \ge 2$, $m \ge 2$, set $s_1 = k - 1 \ge 1$ and $s_2 = m - 1 \ge 1$. Starting from $r A_{\mathrm{int}}$ of \eqref{eq:Aint-W7}, construct the $(2 + r + k + m) \times (2 + r + k + m)$ integer matrix $A^{(r,k,m)}$ on vertices $\{1, 2\} \cup S_1 \cup \{p_3, p_4\} \cup S_2 \cup R$ (with $|S_1| = s_1$, $|S_2| = s_2$, $|R| = r$) by:
+\begin{itemize}
+  \item setting diagonal entries $761 r$ on $\{1,2\}$;
+  \item splitting apex $3$ of $r A_{\mathrm{int}}$ into $s_1$ copies in $S_1$, each with diagonal $400 s_1 r$ and edges $(-384 r, +300 r)$ to $(1, 2)$;
+  \item keeping apex $4$ as $p_3$ (diagonal $400 r$, edges $(-112 r, +400 r)$) and apex $5$ as $p_4$ (diagonal $400 r$, edges $(+400 r, -112 r)$);
+  \item splitting apex $6$ into $s_2$ copies in $S_2$, each with diagonal $400 s_2 r$ and edges $(+300 r, -384 r)$;
+  \item splitting the $(-,-)$ apex $7$ into $r$ copies in $R$, each carrying $(20 z_j - 19(y_1 + y_2))^2$ (diagonal $400$, edges $(-380, -380)$).
+\end{itemize}
+Clearly $\mathcal{G}(A^{(r,k,m)}) = \mathcal{G}$. For any nonnegative vector $x$, write $U_1 = \sum_{p \in S_1} x_p \ge 0$ and $U_2 = \sum_{p \in S_2} x_p \ge 0$. By Cauchy-Schwarz, $s_1 \sum_{p \in S_1} x_p^2 \ge U_1^2$ and $s_2 \sum_{p \in S_2} x_p^2 \ge U_2^2$, whence
+\[
+  x^T A^{(r,k,m)} x \ge r\, \tilde{y}^T M_{\mathrm{int}} \tilde{y} + \sum_{j \in R} \bigl(20 x_j - 19(x_1 + x_2)\bigr)^2 \ge 0,
+\]
+where $\tilde{y} = (x_1, x_2, U_1, x_{p_3}, x_{p_4}, U_2)^T \ge 0$. Thus $A^{(r,k,m)} \in \COP$. Define the nonnegative integer lifting matrix $L_{\mathrm{sp}} \in \Z_{\ge 0}^{(2+r+k+m) \times 7}$ mapping the seven coordinates of $A_{\mathrm{int}}$ to $A^{(r,k,m)}$ by scaling $(1, 2, p_3, p_4, R)$ by $s_1 s_2$, each vertex in $S_1$ by $s_2$, and each vertex in $S_2$ by $s_1$. Direct multiplication verifies $L_{\mathrm{sp}}^T A^{(r,k,m)} L_{\mathrm{sp}} = r (s_1 s_2)^2 A_{\mathrm{int}}$. Hence $X_{\mathrm{sp}} = (L_{\mathrm{sp}} W_7)(L_{\mathrm{sp}} W_7)^T \in \DNN$ satisfies
+\[
+  \langle A^{(r,k,m)}, X_{\mathrm{sp}} \rangle = r (s_1 s_2)^2 \langle A_{\mathrm{int}}, X_7 \rangle = -338600\, r (s_1 s_2)^2 < 0,
+\]
+proving $A^{(r,k,m)} \notin \SPN$.
+\end{proof}
+
+After Theorem~\ref{thm:signed-dichotomy}, the sole open signed regime on $K_{2,n}$ (and equivalently on $T_n$ with negative base edge) is the asymmetric single-arm case $k = 1$, $m \ge 3$ (or symmetrically $m = 1$, $k \ge 3$). Recall that in \cite[Lemma 6.2]{Shaked2016}, Shaked-Monderer attempted to prove SPN-ness for all $(k, m)$ with $\|u\| = 1$, but wrote $s - r^2$ instead of $s - \|d\|^2$ in the $(2,2)$ entry of the Schur complement $P_1/I$. When $k = 1$, the vector $u$ is a scalar and $\|d\|^2 = d_1^2$; the next theorem shows that this error vanishes completely whenever $b \ge ur$ (which includes all $u = 1$ instances) via a short, pseudoinverse-free Cauchy-Schwarz proof.
+
+\begin{theorem}[Repair of Shaked-Monderer's Lemma 6.2 for $k = 1$, $b \ge ur$]\label{thm:lem62-repair}
+Let $m \ge 1$ and let
+\[
+  A = \begin{pmatrix}
+    1 & -u & b & 0 \\
+    -u & 1 & -r & c^T \\
+    b & -r & 1 & -v^T \\
+    0 & c & -v & I_m
+  \end{pmatrix} \in \COP_{m+3},
+\]
+where $u, b, r > 0$ and $v, c \in \R_{> 0}^m$ (representing $T_{m+3}$ with one $(-,+)$ apex and $m$ $(+,-)$ apexes). If $b \ge ur$ (which holds automatically whenever $u = 1$), then $A \in \SPN_{m+3}$.
+\end{theorem}
+
+\begin{proof}
+First observe that if $u = 1$, testing copositivity of $A$ on $(1, 1, \varepsilon, 0, \dots, 0)^T$ yields $2(b - r)\varepsilon + \varepsilon^2 \ge 0$ for all $\varepsilon > 0$, forcing $b \ge r = ur$.
+
+Partition $A = \begin{pmatrix} M & E \\ E^T & N \end{pmatrix}$ with $M = \begin{pmatrix} 1 & -u \\ -u & 1 \end{pmatrix}$ (on rows $1, 2$), $N = \begin{pmatrix} 1 & -v^T \\ -v & I_m \end{pmatrix}$ (on rows $3, \dots, m+3$), and $E = \begin{pmatrix} b & 0^T \\ -r & c^T \end{pmatrix}$. By (P2), both $M$ and $N$ are copositive $Z$-matrices, hence $M \succeq 0$ and $N \succeq 0$. Set $x = (0, r)^T \in \R_{\ge 0}^2$; then $-Mx = (ur, -r)^T$ and $x^T M x = r^2$.
+
+Next, let $0 \le t \le 1$ be minimal such that replacing the $(2,2)$ entry of $A_2 = A[\{2, 3, \dots, m+3\}]$ by $t$ yields a copositive matrix $A_{2,t}$. Note that $t > 0$, because $t = 0$ would force row $1$ of $A_{2,0}$ to be nonnegative by (P1), contradicting $-r < 0$. Hence $A_{2,t}$ is $\{1,1\}$-irreducible, and by \cite[Lemma 3.1 and Lemma 6.1]{Shaked2016} (via \cite[Theorem 2.6]{DDGH2013a}), $A_{2,t}$ has a zero vector $w = (1, y^T)^T$ with $y = (y_0, \tilde{y}^T)^T \in \R_{\ge 0}^{m+1}$ satisfying $A_{2,t} w \ge 0$. Notice that $y_0 > 0$: if $y_0 = 0$, then $(A_{2,t} w)_2 = -r - v^T \tilde{y} < 0$, a contradiction. By complementarity $(A_{2,t} w)_2 = 0$, so $(-Ny)_1 = -r$. Write $-Ny = (-r, e^T)^T$ with $e \in \R^m$. For each $j \in \{1, \dots, m\}$, $e_j = v_j y_0 - \tilde{y}_j$ satisfies $c_j - e_j = (A_{2,t} w)_{j+2} \ge 0$, so $e_j \le c_j$; moreover, if $\tilde{y}_j = 0$ then $e_j = v_j y_0 > 0$, while if $\tilde{y}_j > 0$ then complementarity gives $e_j = c_j > 0$. Thus $0 < e \le c$, and from $w^T A_{2,t} w = 0$ and $(A_{2,t} w)_1 = 0$ we obtain $y^T N y = t \le 1$.
+
+Now define the $2 \times (m+1)$ matrix
+\[
+  F := -\frac{1}{r} (Mx)(Ny)^T = \begin{pmatrix} ur & -u e^T \\ -r & e^T \end{pmatrix}.
+\]
+Because $ur \le b$, $-u e^T < 0^T$, and $e \le c$, we have $F \le E$ entrywise, so $P := \begin{pmatrix} M & F \\ F^T & N \end{pmatrix} \le A$. Finally, for every $z_1 \in \R^2$ and $z_2 \in \R^{m+1}$, Cauchy-Schwarz for the PSD forms $M$ and $N$ gives $|z_1^T M x| \le \sqrt{z_1^T M z_1}\sqrt{x^T M x} = r \sqrt{z_1^T M z_1}$ and $|z_2^T N y| \le \sqrt{z_2^T N z_2}\sqrt{y^T N y} = \sqrt{t}\sqrt{z_2^T N z_2} \le \sqrt{z_2^T N z_2}$, whence
+\[
+  \begin{pmatrix} z_1^T & z_2^T \end{pmatrix} P \begin{pmatrix} z_1 \\ z_2 \end{pmatrix}
+  = z_1^T M z_1 - \frac{2}{r}(z_1^T M x)(z_2^T N y) + z_2^T N z_2
+  \ge \bigl(\sqrt{z_1^T M z_1} - \sqrt{z_2^T N z_2}\bigr)^2 \ge 0.
+\]
+Hence $P \in \PSD_{m+3}$ and $A = P + (A - P) \in \SPN_{m+3}$.
+\end{proof}
+
+\section{Positive-Edge Subdivision Reduction and Reduction of the SPN Graph Characterization to \texorpdfstring{$\mathcal{H}_3$}{H3}}
+\label{sec:pos-subd}
+
+We now establish our central structural tool for signed graphs: a positive-edge counterpart to Shaked-Monderer's negative-edge subdivision lemma \cite[Lemma 8.1]{Shaked2016}.
+
+\begin{lemma}[Positive-Edge Subdivision Reduction Lemma]\label{lem:pos-subd}
+Let $\mathcal{G}$ be a signed graph on $n$ vertices containing a positive edge $uv$. Let $\widehat{\mathcal{G}}$ be the signed graph on $n + 1$ vertices obtained by subdividing the positive edge $uv$ into a path $u \stackrel{+}{\mathord{-}} w \stackrel{-}{\mathord{-}} v$ of length $2$ carrying one positive edge $uw$ and one negative edge $vw$.
+\begin{enumerate}[label=(\alph*)]
+  \item If $A \in \COP_n$ has $\mathcal{G}(A) = \mathcal{G}$ with $a_{uv} = b > 0$, then for every real $M > 0$ the $(n+1) \times (n+1)$ matrix $\widetilde{A}^{(M)}$ defined by
+  \begin{equation}\label{eq:pos-subd-form}
+    \widehat{x}^T \widetilde{A}^{(M)} \widehat{x}
+    := x^T A x + \frac{b^2}{M} x_u^2 + M(x_w - x_v)^2 + 2 b x_u (x_w - x_v)
+    \qquad (\widehat{x} = (x, x_w)^T \in \R^{n+1})
+  \end{equation}
+  satisfies $\mathcal{G}(\widetilde{A}^{(M)}) = \widehat{\mathcal{G}}$ and $\widetilde{A}^{(M)} \in \COP_{n+1}$.
+  \item Moreover, if $X \in \DNN_n$ satisfies $\langle A, X \rangle < 0$, then the $0/1$ lifted matrix $\widetilde{X} = L X L^T \in \DNN_{n+1}$ (where $L \in \{0,1\}^{(n+1) \times n}$ sets $x_w = x_v$) satisfies
+  \[
+    \langle \widetilde{A}^{(M)}, \widetilde{X} \rangle = \langle A, X \rangle + \frac{b^2}{M} X_{uu},
+  \]
+  which is strictly negative for all $M > b^2 X_{uu} / |\langle A, X \rangle|$.
+  \item In particular, if $\mathcal{G}$ is not SPN, then $\widehat{\mathcal{G}}$ is not SPN; equivalently, if $\widehat{\mathcal{G}}$ is SPN, then $\mathcal{G}$ is SPN.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (a), expanding \eqref{eq:pos-subd-form} shows that the cross-term $2 b x_u x_v$ cancels identically (setting the $(u,v)$ entry to $0$), while creating the positive edge $\widetilde{a}_{uw} = b > 0$, the negative edge $\widetilde{a}_{vw} = -M < 0$, and diagonal shifts $\widetilde{a}_{uu} = a_{uu} + b^2/M$, $\widetilde{a}_{vv} = a_{vv} + M$, $\widetilde{a}_{ww} = M$, with all other entries unchanged. Thus $\mathcal{G}(\widetilde{A}^{(M)}) = \widehat{\mathcal{G}}$. Completing the square in $(x_w - x_v)$ gives
+\[
+  \widehat{x}^T \widetilde{A}^{(M)} \widehat{x}
+  = x^T A x + M \left(x_w - x_v + \frac{b}{M} x_u\right)^2 \ge x^T A x \ge 0
+\]
+for all $\widehat{x} \in \R_{\ge 0}^{n+1}$, proving $\widetilde{A}^{(M)} \in \COP_{n+1}$.
+
+For (b), substituting $x_w = x_v$ in \eqref{eq:pos-subd-form} gives $L^T \widetilde{A}^{(M)} L = A + \frac{b^2}{M} e_u e_u^T$. Since $L \ge 0$, we have $\widetilde{X} = L X L^T \in \DNN_{n+1}$ and $\langle \widetilde{A}^{(M)}, \widetilde{X} \rangle = \langle L^T \widetilde{A}^{(M)} L, X \rangle = \langle A, X \rangle + \frac{b^2}{M} X_{uu}$. Part (c) follows immediately from (a) and (b) by conic duality (or directly from $L^T \widetilde{A}^{(M)} L \in \SPN_n$ and closedness of $\SPN_n$ as $M \to \infty$).
+\end{proof}
+
+Before reducing all $T_5$ subdivisions via Lemma~\ref{lem:pos-subd}, we also dispose of the same-side signing $\Theta(1,2,2,3)_{(-,L,L,M)}$ unconditionally.
+
+\begin{theorem}\label{thm:same-side-spn}
+The 6-vertex signed graph $\Theta(1,2,2,3)_{(-,L,L,M)}$ (base edge $uv < 0$, two length-2 paths $u \stackrel{-}{\mathord{-}} a \stackrel{+}{\mathord{-}} v$ and $u \stackrel{-}{\mathord{-}} b \stackrel{+}{\mathord{-}} v$, and one length-3 path $u \stackrel{-}{\mathord{-}} c \stackrel{+}{\mathord{-}} d \stackrel{-}{\mathord{-}} v$) is an SPN signed graph.
+\end{theorem}
+
+\begin{proof}
+Let $A \in \COP_6$ have signed graph $\Theta(1,2,2,3)_{(-,L,L,M)}$. Every edge incident to vertex $u$ is negative, so $a_{uu} > 0$ by (P1), and by (P3) the $5 \times 5$ Schur complement $B := A/A[u]$ on $\{v, a, b, c, d\}$ is copositive and satisfies $A \in \SPN_6 \iff B \in \SPN_5$. If any diagonal entry of $B$ is zero, then $B \in \SPN_5$ by (P1) and Diananda's theorem ($n = 4$). Otherwise we may diagonally scale $B$ by (P1) so that $\diag(B) = \mathbf{1}$.
+
+Inspect the off-diagonal entries of $B_{ij} = a_{ij} - a_{iu} a_{ju} / a_{uu}$:
+\begin{itemize}
+  \item Because $a_{du} = 0$, we have $B_{da} = a_{da} = 0$, $B_{db} = a_{db} = 0$, $B_{dc} = a_{dc} > 0$, and $B_{dv} = a_{dv} < 0$.
+  \item For $i, j \in \{v, a, b, c\}$, $a_{iu} < 0$ implies $-a_{iu} a_{ju} / a_{uu} < 0$, so $B_{ab}, B_{ac}, B_{bc}, B_{cv} < 0$, while $B_{av}$ and $B_{bv}$ may have any sign.
+\end{itemize}
+Hence the positive off-diagonal entries of $B$ form a subset of $\{(a,v), (b,v), (c,d)\}$ (at most three entries above the diagonal), while $B_{da} = B_{db} = 0$.
+
+Suppose for contradiction that $B \notin \SPN_5$. By (P6), there exist $\theta \in \R_{\ge 0}^5$ with $\sum_{i=1}^5 \theta_i < \pi$ and a permutation matrix $P$ such that $P^T B P \ge S(\theta)$. No row of $S = S(\theta)$ can have all off-diagonal entries nonpositive, since otherwise $S/S[i] \in \COP_4 = \SPN_4$ by (P3), implying $S \in \SPN_5$ and hence $P^T B P \in \SPN_5$, a contradiction. Thus $G_+(S)$ is a graph on $5$ vertices with minimum degree at least $1$, so it has at least $3$ edges. Since $P^T B P \ge S$ has at most $3$ positive edges, $G_+(S)$ has \emph{exact} edge set equal to the image under $P$ of $\{(a,v), (b,v), (c,d)\}$.
+
+We now follow the angle argument of \cite{Shaked2018}. We must have $\theta_i \le \pi/2$ for all $1 \le i \le 5$: if, say, $\theta_5 > \pi/2$, then $\sum_{i=1}^4 \theta_i < \pi/2$, yielding four positive entries $S_{13}, S_{24}, S_{35}, S_{15} > 0$, a contradiction. Hence all positive entries of $S$ lie among the five entries $S_{i, i \oplus 2} = \cos(\theta_i + \theta_{i \oplus 1})$. Because exactly three are positive, two distinct indices $j, k$ satisfy $\theta_j + \theta_{j \oplus 1} \ge \pi/2$ and $\theta_k + \theta_{k \oplus 1} \ge \pi/2$. Since $\sum_{i=1}^5 \theta_i < \pi$, the pairs $\{j, j \oplus 1\}$ and $\{k, k \oplus 1\}$ must overlap; after a dihedral relabeling of $\{1, \dots, 5\}$ (which preserves the structure of $S(\theta)$), we may assume $\theta_4 + \theta_5 \ge \pi/2$ and $\theta_5 + \theta_1 \ge \pi/2$. Consequently $\theta_1 + \theta_2 + \theta_3 < \pi/2$ and $\theta_2 + \theta_3 + \theta_4 < \pi/2$, so the three positive edges of $S$ are precisely $(1,3)$, $(3,5)$, and $(2,4)$.
+
+Under any graph isomorphism from $\{(a,v), (b,v), (c,d)\}$ onto $\{(1,3), (3,5), (2,4)\}$, the unique degree-$2$ vertex $v$ must map to $3$, its neighbors $\{a, b\}$ must map to $\{1, 5\}$, and the disjoint edge $\{c, d\}$ must map to $\{2, 4\}$. Because $B_{da} = B_{db} = 0$, if $d \mapsto 2$ then $(P^T B P)_{12} = 0$ (set $\ell = 1$), whereas if $d \mapsto 4$ then $(P^T B P)_{45} = 0$ (set $\ell = 4$). In both cases $(P^T B P)_{\ell, \ell \oplus 1} = 0$ and $\sum_{i \ne \ell} \theta_i \ge \pi/2$ (since $\{4,5\} \subseteq \{1,\dots,5\} \setminus \{1\}$ and $\{5,1\} \subseteq \{1,\dots,5\} \setminus \{4\}$). Define $\theta' \in \R_{\ge 0}^5$ by $\theta'_\ell = \pi - \sum_{i \ne \ell} \theta_i$ and $\theta'_i = \theta_i$ for $i \ne \ell$. Then $\theta_\ell < \theta'_\ell \le \pi/2$ and $\sum_{i=1}^5 \theta'_i = \pi$, so $S(\theta') \in \PSD_5$ by (P6). Furthermore, $P^T B P \ge S(\theta')$ entrywise:
+\begin{itemize}
+  \item at $(\ell, \ell \oplus 1)$: $(P^T B P)_{\ell, \ell \oplus 1} = 0 \ge -\cos(\theta'_\ell) = S(\theta')_{\ell, \ell \oplus 1}$ since $\theta'_\ell \le \pi/2$;
+  \item at $(i, i \oplus 1)$ for $i \ne \ell$: $S(\theta')_{i, i \oplus 1} = S(\theta)_{i, i \oplus 1} \le (P^T B P)_{i, i \oplus 1}$;
+  \item at $(i, i \oplus 2)$ for all $i$: $0 \le \theta_i + \theta_{i \oplus 1} \le \theta'_i + \theta'_{i \oplus 1} \le \pi$, and $\cos$ is decreasing on $[0, \pi]$, so $S(\theta')_{i, i \oplus 2} \le S(\theta)_{i, i \oplus 2} \le (P^T B P)_{i, i \oplus 2}$.
+\end{itemize}
+Thus $P^T B P \in \SPN_5$, a contradiction. Therefore $B \in \SPN_5$ and $A \in \SPN_6$.
+\end{proof}
+
+We can now prove the main reduction theorem for all subdivisions of $T_5$.
+
+\begin{theorem}[Single-Graph Reduction of All $T_5$ Subdivisions]\label{thm:single-graph-reduction}
+Every subdivision of $T_5$ (i.e., every generalized theta graph $\Theta(\ell_1, \ell_2, \ell_3, \ell_4)$ with $1 \le \ell_1 \le \ell_2 \le \ell_3 \le \ell_4$ and $\ell_2 \ge 2$) is an SPN graph if and only if the single 8-vertex signed graph $\mathcal{H}_3 = \Theta(1,3,3,3)_{(-,M,M,M)}$ is an SPN signed graph.
+\end{theorem}
+
+\begin{proof}
+The forward implication is trivial because $\Theta(1,3,3,3)$ is a subdivision of $T_5$.
+
+For the converse, assume $\mathcal{H}_3 = \Theta(1,3,3,3)_{(-,M,M,M)}$ is SPN. Observe first that the two smaller signed graphs $\mathcal{H}_1 = \Theta(1,2,2,3)_{(-,L,R,M)}$ and $\mathcal{H}_2 = \Theta(1,2,3,3)_{(-,L,M,M)}$ are also SPN: subdividing the positive edge of each $L$-path ($a \stackrel{+}{\mathord{-}} v \leadsto a \stackrel{+}{\mathord{-}} w \stackrel{-}{\mathord{-}} v$) or $R$-path ($b \stackrel{+}{\mathord{-}} u \leadsto b \stackrel{+}{\mathord{-}} w \stackrel{-}{\mathord{-}} u$) transforms it into an $M$-path, so applying Lemma~\ref{lem:pos-subd}(c) once to $\mathcal{H}_2$ and twice to $\mathcal{H}_1$ yields $\mathcal{H}_3$, proving both $\mathcal{H}_1$ and $\mathcal{H}_2$ are SPN.
+
+We now prove by induction on $|V(G)|$ that every subdivision $G = \Theta(\ell_1, \ell_2, \ell_3, \ell_4)$ of $T_5$ is SPN. The base case $|V(G)| = 5$ is $G = T_5$, which is SPN by \cite{Shaked2018}. Let $|V(G)| \ge 6$ and suppose every subdivision of $T_5$ on fewer than $|V(G)|$ vertices is SPN. Deleting any edge of $G$ produces a graph whose $2$-connected blocks are edges, cycles, or a subdivision of $T_4$, all of which are SPN by (P4) and (P5); hence every proper subgraph of $G$ is SPN.
+
+Let $A \in \COP(G)$ with graph $G$. By (P1) we may assume all diagonal entries of $A$ are positive, and by (P4) we may assume $G_-(A)$ is connected (otherwise each component induces a proper subgraph of $G$, which is SPN). Consider any internal vertex $w$ (of degree $2$ in $G$) on one of the four $u$-$v$ paths $P_i$, with neighbors $x, y$:
+\begin{itemize}
+  \item If both edges $wx$ and $wy$ are positive, then $A \in \SPN$ by (P3) since $G - w$ is a proper subgraph of $G$.
+  \item If both edges $wx$ and $wy$ are negative, then by (P3) $B = A/A[w] \in \COP$ and $A \in \SPN \iff B \in \SPN$. If $x$ and $y$ are non-adjacent in $G$, then $B_{xy} = -a_{xw} a_{yw} / a_{ww} < 0$, so $G(B)$ is a subdivision of $T_5$ on $|V(G)| - 1$ vertices, which is SPN by the induction hypothesis. If $x$ and $y$ are adjacent in $G$ (which occurs only when $\{x,y\} = \{u,v\}$ and $\ell_1 = 1$, $\ell_i = 2$), then $G(B)$ is a subgraph of $G - w$ (a subdivision of $T_4$), which is SPN by (P4) and (P5).
+\end{itemize}
+Hence the edge signs along every path $P_i$ of length $\ell_i \ge 2$ must strictly alternate. If some path $P_i$ had $\ell_i \ge 4$, or had $\ell_i = 3$ with signs $(+,-,+)$, then $P_i$ would contain a negative edge strictly between two positive edges, making that negative edge an isolated component of $G_-(A)$ and contradicting connectedness of $G_-(A)$. Thus every path of length $\ge 2$ must be of type $L$, $R$, or $M$.
+
+Every path of type $L$, $R$, or $M$ contains at least one positive edge, so deleting all positive edges separates $u$ from $v$ unless $G$ has the direct edge $uv$ ($\ell_1 = 1$) with negative sign $a_{uv} < 0$. Connectedness of $G_-(A)$ therefore forces $\ell_1 = 1$ with $a_{uv} < 0$, and the remaining three paths are chosen from $\{L, R, M\}$. Since $|V(G)| \ge 6$, at least one path is of type $M$. Up to swapping $u$ and $v$, $\mathcal{G}(A)$ is one of $\Theta(1,2,2,3)_{(-,L,L,M)}$ (SPN by Theorem~\ref{thm:same-side-spn}), $\mathcal{H}_1$, $\mathcal{H}_2$, or $\mathcal{H}_3$ (all SPN by assumption and Lemma~\ref{lem:pos-subd}). Thus $A \in \SPN$.
+\end{proof}
+
+\begin{corollary}[Reduction of the Complete SPN Graph Characterization]\label{cor:full-char-reduction}
+The following statements are equivalent:
+\begin{enumerate}[label=(\roman*)]
+  \item The single 8-vertex signed graph $\mathcal{H}_3 = \Theta(1,3,3,3)_{(-,M,M,M)}$ is SPN.
+  \item A graph $G$ is SPN if and only if $G$ contains no subdivision of $F_5$, no subdivision of $CD_6$, no subdivision of $K_4$ with at least two subdivided edges, and no subdivision of $T_6$.
+  \item A graph $G$ is SPN if and only if every $2$-connected block of $G$ is an edge $K_2$, a cycle $C_k$, a graph $DR_k$ ($k \ge 4$), or a subdivision of $T_4$ or $T_5$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+By \cite[Remark 9.10]{Shaked2016} (preprint Remark 9.11), a $2$-connected graph avoids subdivisions of $F_5$, $CD_6$, $K_4$ with at least two subdivided edges, and $T_6$ if and only if it is $K_2$, $C_k$, $DR_k$, or a subdivision of $T_4$ or $T_5$. By \cite{Shaked2016,Shaked2018,HogbenShaked2019,Drury2020} and Theorem~\ref{thm:kpq-theta}(a), all four forbidden families are non-SPN while $K_2$, $C_k$, $DR_k$, and all subdivisions of $T_4$ are SPN. Applying Theorem~\ref{thm:single-graph-reduction} yields the equivalence of (i), (ii), and (iii).
+\end{proof}
+
+\section{A Sharp Phase Transition on Alternating Length-3 Theta Graphs}
+\label{sec:allM-phase}
+
+In light of Theorem~\ref{thm:single-graph-reduction}, we now analyze the alternating length-3 family
+\[
+  \mathcal{H}_k := \Theta(1, 3, \dots, 3)_{(-, M_1, \dots, M_k)}.
+\]
+This graph has $2k + 2$ vertices, a negative base edge $1 \stackrel{-t}{\mathord{-}} 2$, and $k$ length-3 paths
+\[
+  1 \stackrel{-u_i}{\mathord{-}} a_i \stackrel{+f_i}{\mathord{-}} b_i \stackrel{-v_i}{\mathord{-}} 2 \qquad (i = 1, \dots, k),
+\]
+normalized to unit diagonal with $t, u_i, v_i, f_i > 0$. Remarkably, this family exhibits a sharp structural transition at the threshold $f_i = 1$.
+
+\subsection{Explicit \texorpdfstring{$10 \times 10$}{10x10} Integer Non-SPN Witness for \texorpdfstring{$k = 4$}{k = 4} (\texorpdfstring{$f_i < 1$}{fi < 1})}
+
+\begin{theorem}\label{thm:allM4-nonspn}
+The 10-vertex signed graph $\mathcal{H}_4 = \Theta(1,3,3,3,3)_{(-,M,M,M,M)}$ is not SPN. Specifically, applying Lemma~\ref{lem:pos-subd} with $M = 4000000$ to the four positive edges $(3,2) = 6000$, $(4,2) = 8000$, $(5,1) = 8000$, $(6,1) = 6000$ of $20 M_{\mathrm{int}}$ produces an explicit exact-integer matrix $A_{10} \in \COP_{10} \setminus \SPN_{10}$ with $\mathcal{G}(A_{10}) = \mathcal{H}_4$, satisfying
+\begin{align*}
+  x^T A_{10} x &= 20\, y^T M_{\mathrm{int}} y
+  + 4000000 \Bigl[
+    \bigl(x_7 - y_2 + \tfrac{3}{2000} y_3\bigr)^2
+    + \bigl(x_8 - y_2 + \tfrac{1}{500} y_4\bigr)^2 \\
+  &\qquad\qquad\qquad\qquad
+    + \bigl(x_9 - y_1 + \tfrac{1}{500} y_5\bigr)^2
+    + \bigl(x_{10} - y_1 + \tfrac{3}{2000} y_6\bigr)^2
+  \Bigr]
+\end{align*}
+and certified non-SPN by the rank-3 integer Gram matrix $X_{10} = (L_{10} W_6)(L_{10} W_6)^T \in \DNN_{10} \cap \Z_{\ge 0}^{10 \times 10}$ with $\langle A_{10}, X_{10} \rangle = -12500 < 0$.
+\end{theorem}
+
+\begin{proof}
+In $20 M_{\mathrm{int}}$, the four positive edges have weights $b \in \{6000, 8000\}$, so $b^2 / 4000000 \in \{9, 16\}$ are exact integers. Applying Lemma~\ref{lem:pos-subd} sequentially to the four positive edges $(3,2)$, $(4,2)$, $(5,1)$, $(6,1)$ introduces vertices $7, 8, 9, 10$ with diagonal $4000000$, positive middle edges $(3,7) = 6000$, $(4,8) = 8000$, $(5,9) = 8000$, $(6,10) = 6000$, and negative edges $(2,7) = (2,8) = (1,9) = (1,10) = -4000000$, while shifting the diagonals of vertices $1, 2, 3, 4, 5, 6$ to $8008000, 8008000, 8009, 8016, 8016, 8009$. Thus $\mathcal{G}(A_{10}) = \mathcal{H}_4$, and the quadratic-form identity above proves $A_{10} \in \COP_{10}$. Under the $0/1$ lifting $L_{10}$ setting $x_7 = x_8 = y_2$ and $x_9 = x_{10} = y_1$, Lemma~\ref{lem:pos-subd}(b) gives
+\begin{align*}
+  \langle A_{10}, X_{10} \rangle
+  &= 20 \langle M_{\mathrm{int}}, X_6 \rangle + 9 (X_6)_{33} + 16 (X_6)_{44} + 16 (X_6)_{55} + 9 (X_6)_{66} \\
+  &= -67720 + 2 \cdot 9 \cdot 2746 + 2 \cdot 16 \cdot 181 = -12500 < 0.
+\end{align*}
+Hence $A_{10} \notin \SPN_{10}$.
+\end{proof}
+
+After diagonally scaling $A_{10}$ to unit diagonal, its four middle positive entries are $f_i \in \{6000/\sqrt{8009 \cdot 4000000}, 8000/\sqrt{8016 \cdot 4000000}\} \approx \{0.0335, 0.0447\}$, well below $1$.
+
+\subsection{Exact Orthogonal-Projection SPN Factorization for All \texorpdfstring{$k \ge 1$}{k >= 1} When \texorpdfstring{$f_i \ge 1$}{fi >= 1}}
+
+Consider now a unit-diagonal matrix $A \in \Sym_{2k+2}$ with $\mathcal{G}(A) = \mathcal{H}_k$ and $f_i \ge 1$ for all $i = 1, \dots, k$, ordered so that $u_1/v_1 \ge u_2/v_2 \ge \dots \ge u_k/v_k$. For any $x_1, x_2 \ge 0$, since $a_i^2 + 2 f_i a_i b_i + b_i^2 \ge (a_i + b_i)^2$, minimizing over $a_i, b_i \ge 0$ sets at least one of $a_i, b_i$ to zero and gives
+\[
+  \min_{a_i, b_i \ge 0} \bigl(a_i^2 + 2 f_i a_i b_i + b_i^2 - 2 u_i x_1 a_i - 2 v_i x_2 b_i\bigr) = -\max(u_i x_1, v_i x_2)^2.
+\]
+Hence, setting $\alpha_m := 1 - \sum_{i=1}^{k-m} u_i^2$ and $\beta_m := 1 - \sum_{i=k-m+1}^k v_i^2$ for $m = 0, 1, \dots, k$, we have
+\[
+  \min_{a, b \ge 0} x^T A x = \min_{0 \le m \le k} \bigl(\alpha_m x_1^2 - 2 t x_1 x_2 + \beta_m x_2^2\bigr).
+\]
+Consequently, $A \in \COP_{2k+2}$ if and only if $\alpha_m > 0$, $\beta_m > 0$, and $\alpha_m \beta_m \ge t^2$ for every $m = 0, 1, \dots, k$. The extremal $(k+1)$-zero boundary occurs when all $k + 1$ cone quadratics are simultaneously tangent to zero, i.e., $\alpha_m \beta_m = t^2$ for all $m = 0, 1, \dots, k$. In stark contrast to Theorem~\ref{thm:allM4-nonspn}, every matrix on this boundary is SPN for \emph{all} $k \ge 1$ via a closed-form orthogonal projection.
+
+\begin{theorem}[All-$k$ Orthogonal-Projection SPN Factorization on the $f_i \ge 1$ Boundary]\label{thm:orth-proj}
+Let $k \ge 1$, $t \in (0, 1)$, and let $A \in \COP_{2k+2}$ have $\mathcal{G}(A) = \mathcal{H}_k$, unit diagonal $\mathbf{1}$, $f_i \ge 1$ for all $i = 1, \dots, k$, and $u_1/v_1 \ge \dots \ge u_k/v_k$. Suppose $A$ lies on the $(k+1)$-cone extremal boundary $\alpha_m \beta_m = t^2$ for all $m = 0, 1, \dots, k$. Define the lower-triangular matrix $B \in \R^{k \times k}$ by
+\[
+  B_{ij} :=
+  \begin{cases}
+    0 & \text{if } i < j, \\[4pt]
+    \sqrt{\dfrac{\beta_{k-i+1}}{\beta_{k-i}}} & \text{if } i = j, \\[8pt]
+    -\dfrac{u_i v_j}{t} & \text{if } i > j,
+  \end{cases}
+\]
+and assemble the $(2k+2) \times (2k+2)$ symmetric matrix (ordered by $\{1, a_1, \dots, a_k, 2, b_1, \dots, b_k\}$)
+\[
+  P := \begin{pmatrix} M & F \\ F^T & N \end{pmatrix}, \qquad
+  M = \begin{pmatrix} 1 & -u^T \\ -u & I_k \end{pmatrix}, \quad
+  N = \begin{pmatrix} 1 & -v^T \\ -v & I_k \end{pmatrix}, \quad
+  F = \begin{pmatrix} -t & 0^T \\ 0 & B \end{pmatrix}.
+\]
+Then $P^2 = 2 P$ (so $\frac{1}{2} P$ is an orthogonal projection of rank $k + 1$, hence $P \in \PSD_{2k+2}$) and $A - P \in \NN_{2k+2}$. In particular, $A \in \SPN_{2k+2}$ for every $k \ge 1$.
+\end{theorem}
+
+\begin{proof}
+Since $\alpha_k = 1$ and $\beta_0 = 1$, the boundary equations $\alpha_m \beta_m = t^2$ give $\beta_k = \alpha_0 = t^2$, whence $\|u\|^2 = \|v\|^2 = 1 - t^2$. For each $i \in \{1, \dots, k\}$, we have $v_i^2 = \beta_{k-i} - \beta_{k-i+1}$ and
+\[
+  u_i^2 = \alpha_{k-i+1} - \alpha_{k-i} = \frac{t^2}{\beta_{k-i+1}} - \frac{t^2}{\beta_{k-i}}
+  = \frac{t^2 v_i^2}{\beta_{k-i} \beta_{k-i+1}},
+\]
+which implies the equivalent form $B_{ii} = \frac{u_i \beta_{k-i+1}}{t v_i} = \frac{t v_i}{u_i \beta_{k-i}} \in (0, 1)$. Moreover, telescoping gives $\sum_{j=1}^{i-1} v_j^2 = \beta_{k-i+1} - t^2$ and $\sum_{j=i+1}^k u_j^2 = t^2/\beta_{k-i} - t^2$. We verify four exact identities:
+\begin{enumerate}[label=(\arabic*)]
+  \item $(Bv)_i = B_{ii} v_i - \frac{u_i}{t} \sum_{j=1}^{i-1} v_j^2 = \frac{u_i \beta_{k-i+1}}{t} - \frac{u_i(\beta_{k-i+1} - t^2)}{t} = t u_i$, so $B v = t u$.
+  \item $(B^T u)_j = B_{jj} u_j - \frac{v_j}{t} \sum_{i=j+1}^k u_i^2 = \frac{t v_j}{\beta_{k-j}} - \frac{v_j}{t}\bigl(\frac{t^2}{\beta_{k-j}} - t^2\bigr) = t v_j$, so $B^T u = t v$.
+  \item For $B B^T$: on the diagonal,
+  \[
+    (B B^T)_{ii} = \frac{\beta_{k-i+1}}{\beta_{k-i}} + \frac{u_i^2}{t^2}(\beta_{k-i+1} - t^2)
+    = \frac{\beta_{k-i+1} + v_i^2}{\beta_{k-i}} - u_i^2 = 1 - u_i^2,
+  \]
+  and for $i > \ell$,
+  \[
+    (B B^T)_{i\ell} = -\frac{u_i v_\ell}{t} \cdot \frac{u_\ell \beta_{k-\ell+1}}{t v_\ell} + \frac{u_i u_\ell}{t^2}(\beta_{k-\ell+1} - t^2) = -u_i u_\ell.
+  \]
+  Thus $B B^T = I_k - u u^T$.
+  \item For $B^T B$: on the diagonal,
+  \[
+    (B^T B)_{jj} = \frac{\beta_{k-j+1}}{\beta_{k-j}} + \frac{v_j^2}{t^2}\left(\frac{t^2}{\beta_{k-j}} - t^2\right)
+    = \frac{\beta_{k-j+1} + v_j^2}{\beta_{k-j}} - v_j^2 = 1 - v_j^2,
+  \]
+  and for $j < \ell$,
+  \[
+    (B^T B)_{j\ell} = -\frac{u_\ell v_j}{t} \cdot \frac{u_\ell \beta_{k-\ell+1}}{t v_\ell} + \frac{v_j v_\ell}{t^2}\left(\frac{t^2}{\beta_{k-\ell}} - t^2\right)
+    = -\frac{v_j v_\ell}{\beta_{k-\ell}} + \frac{v_j v_\ell}{\beta_{k-\ell}} - v_j v_\ell = -v_j v_\ell.
+  \]
+  Thus $B^T B = I_k - v v^T$.
+\end{enumerate}
+Now expand $P^2$:
+\[
+  M^2 + F F^T = \begin{pmatrix} 1 + \|u\|^2 + t^2 & -2 u^T \\ -2 u & u u^T + I_k + B B^T \end{pmatrix}
+  = \begin{pmatrix} 2 & -2 u^T \\ -2 u & 2 I_k \end{pmatrix} = 2 M,
+\]
+\[
+  M F + F N = \begin{pmatrix} -2 t & -u^T B + t v^T \\ t u - B v & 2 B \end{pmatrix}
+  = \begin{pmatrix} -2 t & 0^T \\ 0 & 2 B \end{pmatrix} = 2 F,
+\]
+and symmetrically $F^T F + N^2 = 2 N$. Hence $P^2 = 2 P$, so every eigenvalue of $P$ belongs to $\{0, 2\}$ and $P \in \PSD_{2k+2}$ with $\rank(P) = \frac{1}{2}\tr(P) = k + 1$. Finally, $B_{ii} < 1 \le f_i$ and $B_{ij} \le 0$ for all $i \ne j$, so $A - P \in \NN_{2k+2}$ and $A \in \SPN_{2k+2}$.
+\end{proof}
+
+\begin{remark}\label{rem:h3-open}
+Extensive numerical ADMM experiments across over $2{,}000$ boundary, multi-valley, high-contrast, and Nelder-Mead optimized instances of $\mathcal{H}_3 = \Theta(1,3,3,3)_{(-,M,M,M)}$ (with general $f_i > 0$) found zero non-SPN matrices; moreover, every tested instance admitted a lower-triangular block completion $P \le A$ of the form in Theorem~\ref{thm:orth-proj}. By Corollary~\ref{cor:full-char-reduction}, proving that $\mathcal{H}_3$ is SPN (or finding a counterexample in the $f_i < 1$ regime) will complete the characterization of all SPN graphs.
+\end{remark}
+
+\section{Machine-Checked Lean 4.36.0 Formalization and Computational Verification}
+\label{sec:verification}
+
+To ensure zero arithmetic or logical errors, all finite witnesses, exact polynomial identities, and the all-order integer subdivision theorem have been independently verified across four layers in our public MIT repository \cite{Repo2026}:
+\begin{enumerate}[label=(\alph*)]
+  \item \textbf{Pure \texttt{Init}-only Lean 4.36.0 formalization:} The files {\small\texttt{lean/SpnGraphs.lean}} and {\small\texttt{lean/AuditAxioms.lean}} compile cleanly under the flag {\small\texttt{-DwarningAsError=true}}, with no {\small\texttt{sorry}}, {\small\texttt{admit}}, or {\small\texttt{native\_decide}}, and with axioms restricted to $\{\texttt{propext}, \texttt{Quot.sound}\}$ (no {\small\texttt{Classical.choice}}). They formally prove:
+  \begin{itemize}
+    \item for $M_{\mathrm{int}}$ on $T_6$: \texttt{M\_int\_symm}, \texttt{M\_int\_graph\_T6}, \texttt{M\_int\_copositive}, and \texttt{M\_int\_not\_SPN} (over $\SPN_6(\Q)$);
+    \item for $A_{\mathrm{int}}$ on $K_{2,5}$: \texttt{A\_int\_symm}, \texttt{A\_int\_graph\_K25}, \texttt{A\_int\_copositive},\\ and \texttt{A\_int\_not\_SPN} (over $\SPN_7(\Q)$);
+    \item the all-order subdivision theorems (Lemma~\ref{lem:pure-int-subd} for arbitrary $n, r \in \mathbb{N}$):\\
+    {\small\texttt{rank1\_negative\_edge\_subdivision\_copositive}} and\\
+    {\small\texttt{rank1\_negative\_edge\_subdivision\_not\_SPN}}.
+  \end{itemize}
+  \item \textbf{Zero-float exact-$\Q$ script (\texttt{verify/verify\_zero\_float.py}):} Passes an AST audit signature $(0, 0, 0)$ (zero float literals, zero \texttt{float()} calls, zero floating-point imports) and verifies all entries and identities of Theorems~\ref{thm:t6-k25}, \ref{thm:signed-dichotomy}, \ref{thm:same-side-spn}, \ref{thm:allM4-nonspn}, and \ref{thm:orth-proj} (for $k = 1, \dots, 5$ on rational Pythagorean sequences $b_m = (4/5)^m$).
+  \item \textbf{50-digit \texttt{mpmath} check (\texttt{verify/hp\_check.py}):} Independently verifies all eigenvalues of $X_6, X_7, X_{10}$, the dense-grid and exact critical-point copositivity minima of $M_{\mathrm{int}}$, and the $\{0, 2\}$ spectrum of $P$ in Theorem~\ref{thm:orth-proj} to 50 decimal digits.
+  \item \textbf{Adversarial test suite (\texttt{tests/test\_spn\_graphs.py}):} Runs under \texttt{pytest -W error} and includes negative controls confirming that perturbing $M_{\mathrm{int}}$ breaks copositivity, flipping the lift sign destroys the $K_{2,5}$ certificate, every $T_5$ and $K_{2,4}$ principal submatrix pairs nonnegatively with the restricted dual, and choosing too small $M$ in Lemma~\ref{lem:pos-subd} fails to preserve negativity.
+\end{enumerate}
+
+\begin{thebibliography}{10}
+
+\bibitem{Diananda1962}
+P.~H. Diananda.
+\newblock On non-negative forms in real variables some or all of which are non-negative.
+\newblock {\em Math. Proc. Cambridge Philos. Soc.}, 58:17-25, 1962.
+
+\bibitem{DDGH2013a}
+P.~J.~C. Dickinson, M.~D\"ur, L.~Gijben, and R.~Hildebrand.
+\newblock Irreducible elements of the copositive cone.
+\newblock {\em Linear Algebra Appl.}, 439(6):1605-1626, 2013.
+
+\bibitem{Drury2020}
+S.~W. Drury.
+\newblock The triangle graph $T_6$ is not SPN.
+\newblock {\em Electron. J. Linear Algebra}, 36:90-93, 2020.
+
+\bibitem{Hildebrand2012}
+R.~Hildebrand.
+\newblock The extreme rays of the $5 \times 5$ copositive cone.
+\newblock {\em Linear Algebra Appl.}, 437(7):1538-1547, 2012.
+
+\bibitem{HogbenShaked2019}
+L.~Hogben and N.~Shaked-Monderer.
+\newblock SPN graphs.
+\newblock {\em Electron. J. Linear Algebra}, 35:376-386, 2019.
+
+\bibitem{Shaked2016}
+N.~Shaked-Monderer.
+\newblock SPN graphs: when copositive = SPN.
+\newblock {\em Linear Algebra Appl.}, 509:82-113, 2016.
+\newblock (Preprint \texttt{arXiv:1604.02172}.)
+
+\bibitem{Shaked2018}
+N.~Shaked-Monderer.
+\newblock Corrigendum to ``SPN graphs: when copositive = SPN''.
+\newblock {\em Linear Algebra Appl.}, 541:285-286, 2018.
+\newblock (Preprint \texttt{arXiv:1712.05115}.)
+
+\bibitem{Shaked2025}
+N.~Shaked-Monderer.
+\newblock CP graphs and SPN graphs.
+\newblock {\em Commun. Optim. Theory}, 2025:Article ID 3, 1-10, 2025.
+
+\bibitem{Repo2026}
+L.~Eriksson.
+\newblock Companion Lean 4.36.0 and exact-arithmetic verification repository for \emph{SPN Graphs: Positive-Edge Subdivision Reduction, Complete Bipartite and Theta-Graph Classification, and Explicit Integer Certificates}.
+\newblock \url{https://github.com/lluiseriksson/spn-graphs-theta-k2n-characterization}, 2026.
+
+\end{thebibliography}
+
+\end{document}
